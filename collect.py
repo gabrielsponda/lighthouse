@@ -40,17 +40,23 @@ def sorts(country, device):
         if not token: break
     return out
 
-def game_details(ids):
-    res = {}
-    ids = [i for i in ids if i]
-    for k in range(0, len(ids), 50):
-        j = get("https://games.roblox.com/v1/games?universeIds=" + ",".join(map(str, ids[k:k+50])))
+META = os.path.join(ROOT, "games_meta.json")  # static per-game facts (created, genre, creator), cached across runs
+
+def game_details(ids, cap=800):
+    """Fetch details only for games not yet in the cache (Roblox rate-limits this API hard)."""
+    meta = json.load(open(META)) if os.path.exists(META) else {}
+    todo = [i for i in ids if i and str(i) not in meta][:cap]
+    dyn = {}
+    for k in range(0, len(todo), 50):
+        j = get("https://games.roblox.com/v1/games?universeIds=" + ",".join(map(str, todo[k:k+50])), tries=3)
         for g in (j or {}).get("data", []):
-            res[g["id"]] = {"n": g.get("name"), "playing": g.get("playing"), "visits": g.get("visits"),
-                            "fav": g.get("favoritedCount"), "created": g.get("created"), "updated": g.get("updated"),
-                            "genre": g.get("genre_l1"), "genre2": g.get("genre_l2"), "creator": (g.get("creator") or {}).get("name")}
-        time.sleep(3)
-    return res
+            meta[str(g["id"])] = {"n": g.get("name"), "created": g.get("created"), "genre": g.get("genre_l1"),
+                                  "genre2": g.get("genre_l2"), "creator": (g.get("creator") or {}).get("name")}
+            dyn[str(g["id"])] = {"visits": g.get("visits"), "fav": g.get("favoritedCount"), "updated": g.get("updated")}
+        time.sleep(6)
+    save("games_meta.json", meta)
+    print(f"details: {len(todo)} new, cache {len(meta)}", flush=True)
+    return dyn
 
 def search(term):
     sid = str(uuid.uuid4()); out, token = [], ""

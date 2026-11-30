@@ -20,10 +20,10 @@ jobs:
         with: { python-version: "3.12" }
       - name: hourly
         if: github.event.schedule != '23 6 * * *'
-        run: python collect.py hourly
+        run: python -u collect.py hourly
       - name: daily
         if: github.event.schedule == '23 6 * * *' || github.event_name != 'schedule'
-        run: python collect.py daily
+        run: python -u collect.py daily
       - name: commit
         run: |
           git config user.name "radar-bot"
