@@ -6,10 +6,13 @@ from datetime import datetime, timezone
 UA = {"User-Agent": "roblox-radar/1.0", "Accept": "application/json"}
 NOW = datetime.now(timezone.utc)
 STAMP = NOW.strftime("%Y-%m-%dT%H%MZ")
+DEADLINE = time.time() + 30 * 60  # stop calling APIs after 30 min; save partial data
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 def get(url, tries=4):
     for i in range(tries):
+        if time.time() > DEADLINE:
+            print(f"skip (deadline) {url[:80]}", file=sys.stderr); return None
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
                 return json.loads(r.read().decode("utf-8"))
@@ -60,10 +63,10 @@ def game_details(ids, cap=800):
 
 def search(term):
     sid = str(uuid.uuid4()); out, token = [], ""
-    for _ in range(3):  # up to ~120 results
+    for _ in range(2):  # up to ~80 results
         q = {"searchQuery": term, "sessionId": sid, "pageType": "all"}
         if token: q["pageToken"] = token
-        j = get("https://apis.roblox.com/search-api/omni-search?" + urllib.parse.urlencode(q))
+        j = get("https://apis.roblox.com/search-api/omni-search?" + urllib.parse.urlencode(q), tries=2)
         if not j: break
         for grp in j.get("searchResults", []):
             for c in grp.get("contents", []):
@@ -125,13 +128,17 @@ def main():
         terms = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "terms.json")))
         snap["search"] = {}
         for t in terms:
-            r = search(t); snap["search"][t] = r
+            r = search(t); snap["search"][t] = r; time.sleep(8)
             ids.update(x["u"] for x in r[:40])
+        save(f"daily/{day}.json", snap)  # save before the slow details step
+        try:
+            save(f"steam/{day}.json", steam()); print("steam ok", flush=True)
+        except Exception as e:
+            print(f"steam failed: {e}", file=sys.stderr)
         snap["games"] = game_details(sorted(i for i in ids if i))
         save(f"daily/{day}.json", snap)
-        print(f"daily ok: {len(ids)} games, {len(terms)} terms, details {len(snap['games'])}")
-        save(f"steam/{day}.json", steam())
-        print("steam ok")
+        got = sum(1 for v in snap["search"].values() if v)
+        print(f"daily ok: {len(ids)} games, search {got}/{len(terms)} terms, details {len(snap['games'])}")
 
 if __name__ == "__main__":
     main()
