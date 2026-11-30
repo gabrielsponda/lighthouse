@@ -108,13 +108,16 @@ def steam():
             m = re.search(r"steam/apps/(\d+)/", i.get("logo") or "")
             wl.append({"rank": len(wl) + 1, "id": int(m.group(1)) if m else None, "n": (i.get("name") or "").strip()})
         time.sleep(2)
-    for w in wl:
+    for w in wl:  # SteamSpy has no tags for unreleased games, so use the store's own app details
         if not w["id"]: continue
-        d = get(f"https://steamspy.com/api.php?request=appdetails&appid={w['id']}", tries=2) or {}
-        tags = d.get("tags") or {}
-        w["tags"] = sorted(tags, key=tags.get, reverse=True)[:12] if isinstance(tags, dict) else []
-        w["dev"] = d.get("developer")
-        time.sleep(1.1)
+        d = (get(f"https://store.steampowered.com/api/appdetails?appids={w['id']}&cc=us&l=english", tries=2) or {}).get(str(w["id"])) or {}
+        d = d.get("data") or {}
+        w["genres"] = [g.get("description") for g in d.get("genres", [])]
+        w["categories"] = [c.get("description") for c in d.get("categories", [])]
+        w["dev"] = (d.get("developers") or [None])[0]
+        w["release"] = (d.get("release_date") or {}).get("date")
+        w["desc"] = (d.get("short_description") or "")[:300]
+        time.sleep(1.5)
     out["wishlist"] = wl
     return out
 
