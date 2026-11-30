@@ -4,9 +4,6 @@ on:
     - cron: "7 * * * *"      # hourly charts
     - cron: "23 6 * * *"     # daily saturation search
   workflow_dispatch:
-  push:
-    branches: [collector-setup]   # temporary: test run before merge
-    paths: [collect.py, .github/workflows/collect.yml]
 permissions:
   contents: write
 concurrency: collect
