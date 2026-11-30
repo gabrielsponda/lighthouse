@@ -13,12 +13,13 @@ concurrency: collect
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: hourly
+        if: github.event.schedule != '23 6 * * *'
         run: python collect.py hourly
       - name: daily
         if: github.event.schedule == '23 6 * * *' || github.event_name != 'schedule'

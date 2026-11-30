@@ -15,7 +15,8 @@ def get(url, tries=4):
                 return json.loads(r.read().decode("utf-8"))
         except Exception as e:
             print(f"warn {url[:90]} -> {e}", file=sys.stderr)
-            time.sleep(2 ** i * 2)
+            if getattr(e, "code", None) == 404: return None
+            time.sleep((15 if getattr(e, "code", None) == 429 else 2) * 2 ** i)
     return None
 
 def save(rel, obj):
@@ -48,7 +49,7 @@ def game_details(ids):
             res[g["id"]] = {"n": g.get("name"), "playing": g.get("playing"), "visits": g.get("visits"),
                             "fav": g.get("favoritedCount"), "created": g.get("created"), "updated": g.get("updated"),
                             "genre": g.get("genre_l1"), "genre2": g.get("genre_l2"), "creator": (g.get("creator") or {}).get("name")}
-        time.sleep(1)
+        time.sleep(3)
     return res
 
 def search(term):
@@ -92,27 +93,37 @@ def steam():
     out["apps"] = apps
     return out
 
+KEY_SORTS = {"top-trending", "up-and-coming", "top-playing-now", "top-earning", "top-revisited", "fun-with-friends"}
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "hourly"
     day = NOW.strftime("%Y-%m-%d")
     if mode == "hourly":
+        # Compact: key sorts only, PC only (phone lists are near-identical); ranks + live players, names in a map.
+        snap = {"at": NOW.isoformat(), "sorts": {}, "players": {}, "names": {}}
+        for country in ("all", "br", "us"):
+            for x in sorts(country, "computer"):
+                if x["sortId"] not in KEY_SORTS: continue
+                snap["sorts"][f"{country}:{x['sortId']}"] = [g["u"] for g in x["games"]]
+                for g in x["games"]:
+                    snap["players"][g["u"]] = g["p"]; snap["names"][g["u"]] = g["n"]
+        save(f"hourly/{day}/{STAMP}.json", snap)
+        print(f"hourly ok: {len(snap['players'])} games, {len(snap['sorts'])} sorts")
+    elif mode == "daily":
+        # Full: every sort, PC + phone, game details, saturation search, Steam.
         snap, ids = {"at": NOW.isoformat(), "charts": {}}, set()
         for country in ("all", "br", "us"):
             for device in ("computer", "phone"):
                 s = sorts(country, device); snap["charts"][f"{country}-{device}"] = s
                 for x in s: ids.update(g["u"] for g in x["games"])
-        snap["games"] = game_details(sorted(ids))
-        save(f"hourly/{day}/{STAMP}.json", snap)
-        print(f"hourly ok: {len(ids)} games, {sum(len(v) for v in snap['charts'].values())} sorts")
-    elif mode == "daily":
         terms = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "terms.json")))
-        out = {"at": NOW.isoformat(), "terms": {}}
+        snap["search"] = {}
         for t in terms:
-            r = search(t); out["terms"][t] = r
-            ids = [x["u"] for x in r[:40]]
-            out.setdefault("details", {}).update({str(k): v for k, v in game_details(ids).items()})
-        save(f"daily/{day}.json", out)
-        print(f"daily ok: {len(terms)} terms")
+            r = search(t); snap["search"][t] = r
+            ids.update(x["u"] for x in r[:40])
+        snap["games"] = game_details(sorted(i for i in ids if i))
+        save(f"daily/{day}.json", snap)
+        print(f"daily ok: {len(ids)} games, {len(terms)} terms, details {len(snap['games'])}")
         save(f"steam/{day}.json", steam())
         print("steam ok")
 
