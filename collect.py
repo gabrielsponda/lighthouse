@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Roblox Radar collector. Stdlib only. Writes raw-ish JSON snapshots under data/."""
+import json, os, sys, time, uuid, urllib.parse, urllib.request
+from datetime import datetime, timezone
+
+UA = {"User-Agent": "roblox-radar/1.0", "Accept": "application/json"}
+NOW = datetime.now(timezone.utc)
+STAMP = NOW.strftime("%Y-%m-%dT%H%MZ")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
+def get(url, tries=4):
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            print(f"warn {url[:90]} -> {e}", file=sys.stderr)
+            time.sleep(2 ** i * 2)
+    return None
+
+def save(rel, obj):
+    p = os.path.join(ROOT, rel); os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f: json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+
+def sorts(country, device):
+    sid = str(uuid.uuid4()); out, token = [], ""
+    for _ in range(5):  # follow sort pages
+        q = {"sessionId": sid, "device": device, "country": country}
+        if token: q["sortsPageToken"] = token
+        j = get("https://apis.roblox.com/explore-api/v1/get-sorts?" + urllib.parse.urlencode(q))
+        if not j: break
+        for s in j.get("sorts", []):
+            games = s.get("games") or []
+            if not games: continue
+            out.append({"sortId": s.get("sortId"), "name": s.get("sortDisplayName"),
+                        "games": [{"u": g.get("universeId"), "n": g.get("name"), "p": g.get("playerCount"),
+                                   "up": g.get("totalUpVotes"), "down": g.get("totalDownVotes")} for g in games]})
+        token = j.get("nextSortsPageToken") or ""
+        if not token: break
+    return out
+
+def game_details(ids):
+    res = {}
+    ids = [i for i in ids if i]
+    for k in range(0, len(ids), 50):
+        j = get("https://games.roblox.com/v1/games?universeIds=" + ",".join(map(str, ids[k:k+50])))
+        for g in (j or {}).get("data", []):
+            res[g["id"]] = {"n": g.get("name"), "playing": g.get("playing"), "visits": g.get("visits"),
+                            "fav": g.get("favoritedCount"), "created": g.get("created"), "updated": g.get("updated"),
+                            "genre": g.get("genre_l1"), "genre2": g.get("genre_l2"), "creator": (g.get("creator") or {}).get("name")}
+        time.sleep(1)
+    return res
+
+def search(term):
+    sid = str(uuid.uuid4()); out, token = [], ""
+    for _ in range(3):  # up to ~120 results
+        q = {"searchQuery": term, "sessionId": sid, "pageType": "all"}
+        if token: q["pageToken"] = token
+        j = get("https://apis.roblox.com/search-api/omni-search?" + urllib.parse.urlencode(q))
+        if not j: break
+        for grp in j.get("searchResults", []):
+            for c in grp.get("contents", []):
+                if c.get("contentType") == "Game":
+                    out.append({"u": c.get("universeId"), "n": c.get("name"), "p": c.get("playerCount")})
+        token = j.get("nextPageToken") or ""
+        if not token: break
+        time.sleep(1)
+    return out
+
+
+def steam():
+    """Daily Steam signal: most-played (with last-week rank), store top sellers/new releases, SteamSpy 2-week top, tags + live players."""
+    out = {"at": NOW.isoformat()}
+    mp = get("https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/") or {}
+    out["most_played"] = (mp.get("response") or {}).get("ranks", [])
+    fc = get("https://store.steampowered.com/api/featuredcategories?cc=us&l=english") or {}
+    out["top_sellers"] = [{"id": i.get("id"), "n": i.get("name"), "price": i.get("final_price")} for i in (fc.get("top_sellers") or {}).get("items", [])]
+    out["new_releases"] = [{"id": i.get("id"), "n": i.get("name"), "price": i.get("final_price")} for i in (fc.get("new_releases") or {}).get("items", [])]
+    spy = get("https://steamspy.com/api.php?request=top100in2weeks") or {}
+    out["spy_top2w"] = [{"id": int(k), "n": v.get("name"), "dev": v.get("developer"), "ccu": v.get("ccu"), "owners": v.get("owners"),
+                         "pos": v.get("positive"), "neg": v.get("negative"), "price": v.get("price")} for k, v in spy.items()]
+    ids = {r.get("appid") for r in out["most_played"]} | {x["id"] for x in out["top_sellers"] + out["new_releases"]}
+    apps = {}
+    for a in sorted(i for i in ids if i):
+        d = get(f"https://steamspy.com/api.php?request=appdetails&appid={a}", tries=2) or {}
+        c = get(f"https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid={a}", tries=2) or {}
+        tags = d.get("tags") or {}
+        apps[a] = {"n": d.get("name"), "dev": d.get("developer"), "genre": d.get("genre"), "owners": d.get("owners"),
+                   "tags": sorted(tags, key=tags.get, reverse=True)[:12] if isinstance(tags, dict) else [],
+                   "players": (c.get("response") or {}).get("player_count")}
+        time.sleep(1.1)  # SteamSpy rate limit
+    out["apps"] = apps
+    return out
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "hourly"
+    day = NOW.strftime("%Y-%m-%d")
+    if mode == "hourly":
+        snap, ids = {"at": NOW.isoformat(), "charts": {}}, set()
+        for country in ("all", "br", "us"):
+            for device in ("computer", "phone"):
+                s = sorts(country, device); snap["charts"][f"{country}-{device}"] = s
+                for x in s: ids.update(g["u"] for g in x["games"])
+        snap["games"] = game_details(sorted(ids))
+        save(f"hourly/{day}/{STAMP}.json", snap)
+        print(f"hourly ok: {len(ids)} games, {sum(len(v) for v in snap['charts'].values())} sorts")
+    elif mode == "daily":
+        terms = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "terms.json")))
+        out = {"at": NOW.isoformat(), "terms": {}}
+        for t in terms:
+            r = search(t); out["terms"][t] = r
+            ids = [x["u"] for x in r[:40]]
+            out.setdefault("details", {}).update({str(k): v for k, v in game_details(ids).items()})
+        save(f"daily/{day}.json", out)
+        print(f"daily ok: {len(terms)} terms")
+        save(f"steam/{day}.json", steam())
+        print("steam ok")
+
+if __name__ == "__main__":
+    main()

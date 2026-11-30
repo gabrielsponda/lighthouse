@@ -1,0 +1,29 @@
+name: collect
+on:
+  schedule:
+    - cron: "7 * * * *"      # hourly charts
+    - cron: "23 6 * * *"     # daily saturation search
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: collect
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: hourly
+        run: python collect.py hourly
+      - name: daily
+        if: github.event.schedule == '23 6 * * *' || github.event_name == 'workflow_dispatch'
+        run: python collect.py daily
+      - name: commit
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "data: $(date -u +%FT%H%MZ)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
