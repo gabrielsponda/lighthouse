@@ -121,6 +121,49 @@ def steam():
     out["wishlist"] = wl
     return out
 
+
+YT = "https://www.googleapis.com/youtube/v3/"
+
+def youtube(trending_names):
+    """Daily YouTube signal (needs YT_API_KEY). Most-viewed Roblox videos published in the last 24h/7d/30d,
+    in PT (BR) and EN (US), plus last-7d videos for the top trending games. ~3.5k of the 10k free daily units."""
+    key = os.environ.get("YT_API_KEY")
+    if not key:
+        print("youtube skipped: no YT_API_KEY", flush=True); return None
+    out = {"at": NOW.isoformat(), "windows": {}, "games": {}}
+    def search(q, hours, lang, region, pages=2):
+        after = datetime.fromtimestamp(NOW.timestamp() - hours * 3600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        ids, token = [], ""
+        for _ in range(pages):
+            prm = {"part": "id", "type": "video", "q": q, "order": "viewCount", "publishedAfter": after, "maxResults": 50,
+                   "relevanceLanguage": lang, "regionCode": region, "key": key}
+            if token: prm["pageToken"] = token
+            j = get(YT + "search?" + urllib.parse.urlencode(prm), tries=2) or {}
+            ids += [i["id"]["videoId"] for i in j.get("items", []) if i.get("id", {}).get("videoId")]
+            token = j.get("nextPageToken") or ""
+            if not token: break
+        return ids
+    def details(ids):
+        vids = []
+        for k in range(0, len(ids), 50):
+            j = get(YT + "videos?" + urllib.parse.urlencode({"part": "snippet,statistics", "id": ",".join(ids[k:k+50]), "key": key}), tries=2) or {}
+            for v in j.get("items", []):
+                sn, st = v.get("snippet", {}), v.get("statistics", {})
+                vids.append({"id": v["id"], "t": sn.get("title"), "ch": sn.get("channelTitle"), "pub": sn.get("publishedAt"),
+                             "lang": sn.get("defaultAudioLanguage") or sn.get("defaultLanguage"), "tags": (sn.get("tags") or [])[:15],
+                             "views": int(st.get("viewCount", 0)), "likes": int(st.get("likeCount", 0)), "comments": int(st.get("commentCount", 0))})
+        return sorted(vids, key=lambda x: -x["views"])
+    for label, hours in (("24h", 24), ("7d", 168), ("30d", 720)):
+        for lang, region in (("pt", "BR"), ("en", "US")):
+            out["windows"][f"{label}-{lang}"] = details(search("roblox", hours, lang, region))
+    for name in trending_names[:20]:  # per-game buzz, last 7 days, one page
+        clean = re.sub(r"\[.*?\]|\(.*?\)|[^\w\s'&!-]", " ", name).strip()
+        clean = re.sub(r"\s+", " ", clean)
+        if clean:
+            out["games"][name] = details(search(f"{clean} roblox", 168, "en", "US", pages=1))[:25]
+    print(f"youtube ok: {sum(len(v) for v in out['windows'].values())} window videos, {len(out['games'])} games", flush=True)
+    return out
+
 KEY_SORTS = {"top-trending", "up-and-coming", "top-playing-now", "top-earning", "top-revisited", "fun-with-friends"}
 
 def main():
@@ -154,6 +197,12 @@ def main():
             save(f"steam/{day}.json", steam()); print("steam ok", flush=True)
         except Exception as e:
             print(f"steam failed: {e}", file=sys.stderr)
+        try:
+            trend = next((x for x in snap["charts"].get("all-computer", []) if x["sortId"] == "top-trending"), {"games": []})
+            y = youtube([g["n"] for g in trend["games"] if g.get("n")])
+            if y: save(f"youtube/{day}.json", y)
+        except Exception as e:
+            print(f"youtube failed: {e}", file=sys.stderr)
         snap["games"] = game_details(sorted(i for i in ids if i))
         save(f"daily/{day}.json", snap)
         got = sum(1 for v in snap["search"].values() if v)

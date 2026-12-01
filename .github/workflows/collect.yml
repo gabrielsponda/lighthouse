@@ -22,6 +22,8 @@ jobs:
       - name: daily
         if: github.event.schedule == '41 6 * * *' || github.event_name != 'schedule'
         continue-on-error: true
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: python -u collect.py daily
       - name: commit
         if: always()

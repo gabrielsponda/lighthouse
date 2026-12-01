@@ -4,7 +4,7 @@ Radar de tendências do Roblox (e sinais da Steam) para achar fórmulas de jogo 
 
 ## O que coleta
 - **De hora em hora** (`python collect.py hourly`): charts oficiais da home do Roblox (Top Trending, Up-and-Coming, Top Playing Now) em global/BR/US × PC/celular, mais detalhes de cada jogo (jogadores, visitas, favoritos, criação, último update, gênero, criador). Saída: `data/hourly/AAAA-MM-DD/<hora>.json`.
-- **Diariamente** (`python collect.py daily`): busca do Roblox para cada fórmula em `terms.json` (saturação) → `data/daily/`; e sinais da Steam (mais jogados, mais vendidos, lançamentos, SteamSpy 2 semanas, tags e jogadores ao vivo, e os 100 próximos lançamentos mais desejados na wishlist com tags) → `data/steam/`.
+- **Diariamente** (`python collect.py daily`): busca do Roblox para cada fórmula em `terms.json` (saturação) → `data/daily/`; e sinais da Steam (mais jogados, mais vendidos, lançamentos, SteamSpy 2 semanas, tags e jogadores ao vivo, e os 100 próximos lançamentos mais desejados na wishlist) → `data/steam/`; e YouTube (vídeos de Roblox mais vistos publicados nas últimas 24h/7d/30d em PT e EN, e buzz dos 20 jogos em Top Trending; precisa do secret `YT_API_KEY`) → `data/youtube/` → `data/steam/`.
 
 Roda via GitHub Actions (`.github/workflows/collect.yml`); cada coleta vira um commit. Disparo manual: aba Actions → collect → Run workflow.
 
