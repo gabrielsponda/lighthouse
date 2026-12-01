@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Roblox Radar collector. Stdlib only. Writes raw-ish JSON snapshots under data/."""
-import json, os, sys, time, uuid, urllib.parse, urllib.request
+import json, os, re, sys, time, uuid, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 UA = {"User-Agent": "roblox-radar/1.0", "Accept": "application/json"}
@@ -100,6 +100,25 @@ def steam():
                    "players": (c.get("response") or {}).get("player_count")}
         time.sleep(1.1)  # SteamSpy rate limit
     out["apps"] = apps
+    # Most-wishlisted upcoming games (store search "popularwishlist"); appid parsed from the capsule URL.
+    wl = []
+    for start in (0, 50):
+        j = get(f"https://store.steampowered.com/search/results/?filter=popularwishlist&json=1&count=50&start={start}&cc=us&l=english") or {}
+        for i in j.get("items", []):
+            m = re.search(r"steam/apps/(\d+)/", i.get("logo") or "")
+            wl.append({"rank": len(wl) + 1, "id": int(m.group(1)) if m else None, "n": (i.get("name") or "").strip()})
+        time.sleep(2)
+    for w in wl:  # SteamSpy has no tags for unreleased games, so use the store's own app details
+        if not w["id"]: continue
+        d = (get(f"https://store.steampowered.com/api/appdetails?appids={w['id']}&cc=us&l=english", tries=2) or {}).get(str(w["id"])) or {}
+        d = d.get("data") or {}
+        w["genres"] = [g.get("description") for g in d.get("genres", [])]
+        w["categories"] = [c.get("description") for c in d.get("categories", [])]
+        w["dev"] = (d.get("developers") or [None])[0]
+        w["release"] = (d.get("release_date") or {}).get("date")
+        w["desc"] = (d.get("short_description") or "")[:300]
+        time.sleep(1.5)
+    out["wishlist"] = wl
     return out
 
 KEY_SORTS = {"top-trending", "up-and-coming", "top-playing-now", "top-earning", "top-revisited", "fun-with-friends"}
