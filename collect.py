@@ -153,9 +153,13 @@ def youtube(trending_names):
                              "lang": sn.get("defaultAudioLanguage") or sn.get("defaultLanguage"), "tags": (sn.get("tags") or [])[:15],
                              "views": int(st.get("viewCount", 0)), "likes": int(st.get("likeCount", 0)), "comments": int(st.get("commentCount", 0))})
         return sorted(vids, key=lambda x: -x["views"])
+    # YouTube's language/region params barely change a viewCount-ordered search, so: one global list per window
+    # (each video keeps its declared language), plus a Portuguese-keyword search kept to PT/undeclared videos.
+    PT_Q = "roblox jogando|roblox brasil|roblox novo|roblox atualização|roblox português"
     for label, hours in (("24h", 24), ("7d", 168), ("30d", 720)):
-        for lang, region in (("pt", "BR"), ("en", "US")):
-            out["windows"][f"{label}-{lang}"] = details(search("roblox", hours, lang, region))
+        out["windows"][f"{label}-all"] = details(search("roblox", hours, "en", "US", pages=3))
+        pt = details(search(PT_Q, hours, "pt", "BR"))
+        out["windows"][f"{label}-pt"] = [v for v in pt if not v["lang"] or v["lang"].lower().startswith("pt")]
     for name in trending_names[:20]:  # per-game buzz, last 7 days, one page
         clean = re.sub(r"\[.*?\]|\(.*?\)|[^\w\s'&!-]", " ", name).strip()
         clean = re.sub(r"\s+", " ", clean)
