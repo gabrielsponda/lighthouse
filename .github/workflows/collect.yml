@@ -1,7 +1,7 @@
 name: collect
 on:
   schedule:
-    - cron: "17 * * * *"     # hourly charts
+    - cron: "19 * * * *"     # hourly charts
     - cron: "41 6 * * *"     # daily: full charts, search, Steam
   workflow_dispatch:
 permissions:
