@@ -3,7 +3,13 @@ on:
   schedule:
     - cron: "19 * * * *"     # hourly charts
     - cron: "41 6 * * *"     # daily: full charts, search, Steam
-  workflow_dispatch:
+  workflow_dispatch:   # also called hourly/daily by an external cron (cron-job.org) as a fallback
+    inputs:
+      mode:
+        description: "hourly, daily or both"
+        default: both
+        type: choice
+        options: [both, hourly, daily]
 permissions:
   contents: write
 concurrency: collect
@@ -16,11 +22,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: hourly
-        if: github.event.schedule != '41 6 * * *'
+        if: (github.event_name == 'schedule' && github.event.schedule != '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'daily')
         continue-on-error: true
         run: python -u collect.py hourly
       - name: daily
-        if: github.event.schedule == '41 6 * * *' || github.event_name != 'schedule'
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
         continue-on-error: true
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
