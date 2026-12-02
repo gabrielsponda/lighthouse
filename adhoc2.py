@@ -28,10 +28,10 @@ for cand, terms in cfg.get("roblox", {}).items():
                 if c.get("contentType") == "Game" and n < 8:
                     n += 1; ids[c["universeId"]] = 1
                     print("S|%s|%s|%d|%s|%s|%s" % (cand, t, n, c["universeId"], (c.get("name") or "").replace("|", "/"), c.get("playerCount")))
-        time.sleep(1.5)
-ids = list(ids)
+        time.sleep(4)
+ids = list(ids) + [10777337522]
 for k in range(0, len(ids), 30):
     j = get("https://games.roblox.com/v1/games?universeIds=" + ",".join(map(str, ids[k:k+30]))) or {}
     for g in j.get("data", []):
-        print("G|%s|%s|%s|%s|%s" % (g["id"], g.get("playing"), g.get("visits"), (g.get("created") or "")[:10], (g.get("name") or "").replace("|", "/")))
+        print("G|%s|%s|%s|%s|%s|%s" % (g["id"], g.get("playing"), g.get("visits"), (g.get("created") or "")[:10], (g.get("name") or "").replace("|", "/"), (g.get("description") or "").replace("|","/").replace("\n"," ")[:160]))
     time.sleep(3)
