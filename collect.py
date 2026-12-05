@@ -319,11 +319,70 @@ def youtube_themes(day):
     save(f"youtube_themes/{day}.json", out)
     print(f"youtube themes ok: {len(out['themes'])}", flush=True)
 
+def _priority_ids(day, cap):
+    """Top-earning, trending and up-and-coming games of the day, then cohort games with traction."""
+    order = []
+    dp = os.path.join(ROOT, "daily", f"{day}.json")
+    if os.path.exists(dp):
+        d = json.load(open(dp))
+        for sid in ("top-earning", "top-trending", "up-and-coming"):
+            for x in d.get("charts", {}).get("all-computer", []):
+                if x["sortId"] == sid: order += [str(g["u"]) for g in x["games"] if str(g["u"]) not in order]
+    cs = os.path.join(ROOT, "cohort", f"{day}.json")
+    if os.path.exists(cs):
+        st = json.load(open(cs)).get("stats", {})
+        order += [u for u, v in sorted(st.items(), key=lambda kv: -(kv[1][0] or 0)) if (v[0] or 0) >= 100_000 and u not in order]
+    return order[:cap]
+
+def icons(day, cap=600):
+    """Icon URLs of the priority games, so icons can be classified on demand at analysis time (no AI here)."""
+    ids, out = _priority_ids(day, cap), {}
+    for k in range(0, len(ids), 100):
+        j = get("https://thumbnails.roblox.com/v1/games/icons?" + urllib.parse.urlencode(
+            {"universeIds": ",".join(ids[k:k+100]), "size": "150x150", "format": "Png", "isCircular": "false"}), tries=2)
+        for x in (j or {}).get("data", []):
+            if x.get("imageUrl"): out[str(x["targetId"])] = x["imageUrl"]
+        time.sleep(2)
+    save(f"icons/{day}.json", {"at": NOW.isoformat(), "icons": out})
+    print(f"icons: {len(out)}", flush=True)
+
+RT_UA = {"User-Agent": "Mozilla/5.0 (compatible; lighthouse-radar/1.0)", "Accept": "text/html"}
+
+def rotrends(day, cap=None):
+    """Third-party history (visits, peak CCU, earning rank) for the priority games. robots.txt allows generic agents
+    (use=reference); one request every 6 s, at most ROTRENDS_CAP games a day."""
+    cap = int(cap or os.environ.get("ROTRENDS_CAP") or 60)
+    out, probe = {}, None
+    for u in _priority_ids(day, cap):
+        if time.time() > DEADLINE: break
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"https://rotrends.com/game/{u}", headers=RT_UA), timeout=30) as r:
+                html = r.read().decode("utf-8", "replace")
+        except Exception as e:
+            print(f"rotrends {u}: {e}", file=sys.stderr); time.sleep(6); continue
+        rec = {}
+        m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+        if m:
+            try: rec["next"] = json.loads(m.group(1)).get("props", {}).get("pageProps")
+            except Exception: pass
+        text = re.sub(r"<[^>]+>", " ", html); text = re.sub(r"\s+", " ", text)
+        for label, key in (("Visits", "visits"), ("Peak CCU", "peak"), ("Avg CCU 7d", "avg7"), ("Earning Rank", "earn_rank"),
+                           ("Top Earning", "top_earning"), ("Created", "created"), ("Favorites", "fav")):
+            mm = re.search(re.escape(label) + r"\s*:?\s*([#\w.,\- ]{1,24}?)(?=\s[A-Z]|$)", text)
+            if mm: rec[key] = mm.group(1).strip()
+        if not rec.get("next") and not rec.get("visits") and probe is None: probe = html[:300_000]
+        out[u] = rec
+        time.sleep(6)
+    save(f"rotrends/{day}.json", {"at": NOW.isoformat(), "games": out})
+    if probe:  # page layout unknown/changed: keep one raw page so the parser can be fixed
+        p = os.path.join(ROOT, "rotrends", "_probe.html"); open(p, "w", encoding="utf-8").write(probe)
+    print(f"rotrends: {len(out)} games, parsed visits for {sum(1 for v in out.values() if v.get('visits') or v.get('next'))}", flush=True)
+
 def main():
     mode = MODE
     day = NOW.strftime("%Y-%m-%d")
     if mode == "extra":
-        for name, fn in (("cohort", cohort), ("groups", groups), ("youtube_themes", youtube_themes)):
+        for name, fn in (("cohort", cohort), ("groups", groups), ("youtube_themes", youtube_themes), ("icons", icons), ("rotrends", rotrends)):
             try: fn(day)
             except Exception as e: print(f"{name} failed: {e}", file=sys.stderr)
         return

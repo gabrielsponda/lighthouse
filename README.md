@@ -18,7 +18,9 @@ Todo dia o modo `extra` sorteia ~2.000 universe IDs recentes (os IDs são sequen
 - `data/youtube_themes/`: Shorts dos últimos 7 dias por tema (contagem e views), consultas em `themes.py`.
 - `data/trends/`: Google Trends por tema, mundo e Brasil, 7 dias e 3 meses, normalizado pela âncora "roblox" (pytrends, não oficial; pode falhar por limite do Google).
 - `data/groups/`: membros dos grupos donos dos jogos do topo e da coorte.
-- Fora (sem API gratuita ou contra os termos): TikTok, Discord, histórico do Rotrends.
+- `data/icons/`: URLs dos ícones dos jogos prioritários, para classificar por imagem sob demanda na análise.
+- `data/rotrends/`: visitas, pico e ranking de receita do Rotrends (site de terceiros; robots.txt permite agentes genéricos com uso de referência) para até 60 jogos prioritários por dia, 1 requisição a cada 6 s. Se o layout do site mudar, `_probe.html` guarda uma página crua para ajustar o parser.
+- Fora: TikTok (API só para pesquisa acadêmica), Discord.
 
 ## Temas (`themes.py`)
 Classificação por palavras-chave com peso no nome (3), descrição (1) e gênero da Roblox (1). Sem IA. Edite `THEMES` para ajustar.
@@ -27,4 +29,4 @@ Classificação por palavras-chave com peso no nome (3), descrição (1) e gêne
 Estatística pura, roda toda segunda às 06h BRT (workflow `analyze`) e grava `analysis/out/<data>.md`: crescimento por tema com IC bootstrap, sobrevivência Kaplan-Meier e Cox da coorte, correlação com lag e Granger entre sinais externos e o Roblox, índice de oportunidade (demanda × oferta × monetização) e quebras estruturais. Rodar local: `pip install -r analysis/requirements.txt && python analysis/analyze.py`.
 
 ## Ajustes (variáveis do repositório)
-`STATS_EVERY_H` (padrão 1): visitas horárias a cada N horas. `COHORT_SAMPLE` (padrão 2000): IDs sorteados por dia.
+`STATS_EVERY_H` (padrão 1): visitas horárias a cada N horas. `COHORT_SAMPLE` (padrão 2000): IDs sorteados por dia. `ROTRENDS_CAP` (padrão 60): jogos consultados no Rotrends por dia.
