@@ -221,7 +221,7 @@ def youtube(trending_names):
 # ---------------------------------------------------------------------------------------------------------------
 # "extra" mode (daily): new-game cohort from day 0, creator-group members, YouTube Shorts per theme.
 
-DEFAULT_NAME = re.compile(r"('s Place|'s place)\s*\d*$|^untitled|^place\s*\d*$|^baseplate", re.I)
+DEFAULT_NAME = re.compile(r"'s place\b|^untitled|^place\s*\d*$|^baseplate|^new game\b|^my game\b", re.I)
 
 def raw_games(ids, sleep=2):
     out = {}
@@ -237,6 +237,7 @@ def cohort(day):
     (b) games created in the last 7 days seen in today's charts/search. Tracking: daily stats for 45 days."""
     reg_p = os.path.join(ROOT, "cohort", "registry.json")
     reg = json.load(open(reg_p)) if os.path.exists(reg_p) else {}
+    reg = {u: r for u, r in reg.items() if not DEFAULT_NAME.search(r.get("n") or "")}
     meta = json.load(open(META)) if os.path.exists(META) else {}
     cutoff = datetime.fromtimestamp(NOW.timestamp() - 7 * 86400, timezone.utc).isoformat()
     for u, m in meta.items():  # (b) charts/search

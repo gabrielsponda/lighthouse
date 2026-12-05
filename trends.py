@@ -23,7 +23,7 @@ def main():
     qs = [(t, q[0]) for t, q in all_queries().items()]
     out = {"at": NOW.isoformat(), "anchor": ANCHOR, "series": {}, "errors": []}
     try:
-        py = TrendReq(hl="en-US", tz=0, timeout=(10, 30), retries=2, backoff_factor=2)
+        py = TrendReq(hl="en-US", tz=0, timeout=(10, 30))  # no retries: pytrends breaks with urllib3 2.x when retries > 0
     except Exception as e:
         print(f"trends failed to start: {e}", file=sys.stderr); return
     for geo in ("", "BR"):
