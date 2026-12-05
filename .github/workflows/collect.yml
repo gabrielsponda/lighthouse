@@ -44,12 +44,16 @@ jobs:
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: python -u collect.py youtube
-      - name: extra (cohort, groups, YouTube per theme)
+      - name: cohort (new games from day 0)
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
+        continue-on-error: true
+        run: python -u collect.py cohort
+      - name: signals (icons, YouTube per theme, Rotrends, groups)
         if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
         continue-on-error: true
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-        run: python -u collect.py extra
+        run: python -u collect.py signals
       - name: trends (Google Trends, best effort)
         if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
         continue-on-error: true

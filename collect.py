@@ -7,7 +7,7 @@ UA = {"User-Agent": "roblox-radar/1.0", "Accept": "application/json"}
 NOW = datetime.now(timezone.utc)
 STAMP = NOW.strftime("%Y-%m-%dT%H%MZ")
 MODE = sys.argv[1] if len(sys.argv) > 1 else "hourly"
-DEADLINE = time.time() + {"daily": 50, "extra": 40, "steam": 25, "youtube": 15}.get(MODE, 20) * 60  # per step; save partial data
+DEADLINE = time.time() + {"daily": 50, "extra": 70, "cohort": 35, "signals": 40, "steam": 25, "youtube": 15}.get(MODE, 20) * 60  # per step; save partial data
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 def get(url, tries=4):
@@ -269,7 +269,7 @@ def cohort(day):
     print(f"cohort: sampled {n} ids, {len(found)} exist, {kept} new kept; registry {len(reg)}, tracked {len(stats)}", flush=True)
     return snap
 
-def groups(day, cap=300):
+def groups(day, cap=150):
     """Member counts of the groups that own the top and cohort games (community growth as a leading signal)."""
     meta = json.load(open(META)) if os.path.exists(META) else {}
     reg_p = os.path.join(ROOT, "cohort", "registry.json")
@@ -390,8 +390,11 @@ def main():
         y = youtube([g["n"] for g in trend["games"] if g.get("n")])
         if y: save(f"youtube/{day}.json", y)
         return
-    if mode == "extra":
-        for name, fn in (("cohort", cohort), ("groups", groups), ("youtube_themes", youtube_themes), ("icons", icons), ("rotrends", rotrends)):
+    if mode in ("extra", "cohort", "signals"):
+        steps = {"cohort": [("cohort", cohort)],
+                 "signals": [("icons", icons), ("youtube_themes", youtube_themes), ("rotrends", rotrends), ("groups", groups)]}
+        todo = steps["cohort"] + steps["signals"] if mode == "extra" else steps[mode]
+        for name, fn in todo:
             try: fn(day)
             except Exception as e: print(f"{name} failed: {e}", file=sys.stderr)
         return
