@@ -22,8 +22,9 @@ def main():
     token = os.environ.get("APIFY_TOKEN")
     if not token:
         print("tiktok skipped: no APIFY_TOKEN secret", flush=True); return
-    qs = {t: q[0] for t, q in all_queries().items()}
-    body = json.dumps({"searchQueries": list(qs.values()), "maxVideosPerInput": PER, "maxTotalVideos": PER * len(qs)}).encode()
+    # Hashtags, not keyword search: TikTok's search endpoint answers the provider with a Cloudflare challenge (403).
+    qs = {t: q[0].replace(" ", "").replace("+", "plus").lower() for t, q in all_queries().items()}  # "roblox kaiju" -> robloxkaiju
+    body = json.dumps({"hashtags": list(qs.values()), "maxVideosPerInput": PER, "maxTotalVideos": PER * len(qs)}).encode()
     api = "https://api.apify.com/v2"
     def call(path, data=None):
         req = urllib.request.Request(f"{api}{path}{'&' if '?' in path else '?'}token={token}", data=data,
@@ -51,7 +52,8 @@ def main():
         print(f"tiktok failed: {e} {detail}", file=sys.stderr); return
     by_q = {}
     for it in items if isinstance(items, list) else []:
-        by_q.setdefault(it.get("searchQuery") or it.get("input") or "", []).append(it)
+        key = (it.get("hashtag") or it.get("searchHashtag") or it.get("input") or "").lstrip("#").lower()
+        by_q.setdefault(key, []).append(it)
     week = NOW.timestamp() - 7 * 86400
     out = {"at": NOW.isoformat(), "actor": ACTOR, "cost_usd": cost, "items": len(items) if isinstance(items, list) else 0, "themes": {}}
     for theme, q in qs.items():
