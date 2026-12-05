@@ -12,7 +12,7 @@ on:
         options: [both, hourly, daily, extra]
 permissions:
   contents: write
-concurrency: collect
+concurrency: collect-${{ github.ref }}
 jobs:
   run:
     runs-on: ubuntu-latest
