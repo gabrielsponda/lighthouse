@@ -1,0 +1,25 @@
+name: analyze
+on:
+  schedule:
+    - cron: "0 9 * * 1"   # weekly, Monday 06:00 BRT. Statistics only, no AI.
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: analyze
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r analysis/requirements.txt
+      - run: python -u analysis/analyze.py --days 28
+      - name: commit
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add analysis/out
+          git diff --cached --quiet || git commit -m "analysis: $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done

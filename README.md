@@ -3,10 +3,31 @@
 Radar de tendências do Roblox (e sinais da Steam) para achar fórmulas de jogo em ascensão e ainda não saturadas.
 
 ## O que coleta
-- **De hora em hora** (`python collect.py hourly`): charts oficiais da home do Roblox (Top Trending, Up-and-Coming, Top Playing Now) em global/BR/US × PC/celular, mais detalhes de cada jogo (jogadores, visitas, favoritos, criação, último update, gênero, criador). Saída: `data/hourly/AAAA-MM-DD/<hora>.json`.
-- **Diariamente** (`python collect.py daily`): busca do Roblox para cada fórmula em `terms.json` (saturação) → `data/daily/`; e sinais da Steam (mais jogados, mais vendidos, lançamentos, SteamSpy 2 semanas, tags e jogadores ao vivo, e os 100 próximos lançamentos mais desejados na wishlist) → `data/steam/`; e YouTube (vídeos de Roblox mais vistos publicados nas últimas 24h/7d/30d em PT e EN, e buzz dos 20 jogos em Top Trending; precisa do secret `YT_API_KEY`) → `data/youtube/` → `data/steam/`.
+- **De hora em hora** (`python collect.py hourly`): charts oficiais da home do Roblox (Top Trending, Up-and-Coming, Top Playing Now) em global/BR/US × PC/celular, mais todos os charts (não só os principais), votos, e visitas/favoritos/jogando de **todos** os jogos dos charts em `stats` (`[visitas, favoritos, jogando]`), para medir visitas por hora. Saída: `data/hourly/AAAA-MM-DD/<hora>.json`.
+- **Diariamente** (`python collect.py daily`): busca do Roblox para cada fórmula em `terms.json` (saturação, com votos e criador) e estatísticas de todos os jogos vistos (visitas, favoritos, votos, preço de acesso, máx. jogadores) → `data/daily/`; game passes (nome e preço) dos ~150 jogos mais importantes, começando pelo Top Earning → `data/passes/`; e sinais da Steam (mais jogados, mais vendidos, lançamentos, SteamSpy 2 semanas, tags e jogadores ao vivo, e os 100 próximos lançamentos mais desejados na wishlist) → `data/steam/`; e YouTube (vídeos de Roblox mais vistos publicados nas últimas 24h/7d/30d em PT e EN, e buzz dos 20 jogos em Top Trending; precisa do secret `YT_API_KEY`) → `data/youtube/` → `data/steam/`.
 
 Roda via GitHub Actions (`.github/workflows/collect.yml`); cada coleta vira um commit. Disparo manual: aba Actions → collect → Run workflow.
 
 ## Fontes
 APIs públicas da Roblox (explore-api, search-api, games API — não documentadas oficialmente, podem mudar), Steam Web API, Steam Store API e SteamSpy (estimativas). `data/manual/` tem a primeira coleta manual de 2026-11-29.
+
+## Coorte de jogos novos (`data/cohort/`)
+Todo dia o modo `extra` sorteia ~2.000 universe IDs recentes (os IDs são sequenciais) e guarda os jogos públicos criados nos últimos 3 dias, além dos jogos novos vistos nos charts e na busca. Cada jogo é acompanhado por 45 dias (visitas, jogando, favoritos), **inclusive os que fracassam**, para medir a chance real de sucesso por tema sem viés de sobrevivência. `registry.json` guarda quem entrou e quando.
+
+## Sinais externos
+- `data/youtube_themes/`: Shorts dos últimos 7 dias por tema (contagem e views), consultas em `themes.py`.
+- `data/trends/`: Google Trends por tema, mundo e Brasil, 7 dias e 3 meses, normalizado pela âncora "roblox" (pytrends, não oficial; pode falhar por limite do Google).
+- `data/groups/`: membros dos grupos donos dos jogos do topo e da coorte.
+- `data/icons/`: URLs dos ícones dos jogos prioritários, para classificar por imagem sob demanda na análise.
+- `data/rotrends/`: visitas, pico e ranking de receita do Rotrends (site de terceiros; robots.txt permite agentes genéricos com uso de referência) para até 60 jogos prioritários por dia, 1 requisição a cada 6 s. Se o layout do site mudar, `_probe.html` guarda uma página crua para ajustar o parser.
+- `data/tiktok/`: vídeos e views por tema via Apify (ator `igolaizola/tiktok-scraper`, US$0,30 por mil vídeos no plano grátis, ~US$3/mês no padrão de 15 vídeos por tema). Precisa do secret `APIFY_TOKEN`; sem ele, pula.
+- Fora: Discord.
+
+## Temas (`themes.py`)
+Classificação por palavras-chave com peso no nome (3), descrição (1) e gênero da Roblox (1). Sem IA. Edite `THEMES` para ajustar.
+
+## Análise (`analysis/analyze.py`)
+Estatística pura, roda toda segunda às 06h BRT (workflow `analyze`) e grava `analysis/out/<data>.md`: crescimento por tema com IC bootstrap, sobrevivência Kaplan-Meier e Cox da coorte, correlação com lag e Granger entre sinais externos e o Roblox, índice de oportunidade (demanda × oferta × monetização) e quebras estruturais. Rodar local: `pip install -r analysis/requirements.txt && python analysis/analyze.py`.
+
+## Ajustes (variáveis do repositório)
+`STATS_EVERY_H` (padrão 1): visitas horárias a cada N horas. `COHORT_SAMPLE` (padrão 2000): IDs sorteados por dia. `ROTRENDS_CAP` (padrão 60): jogos consultados no Rotrends por dia.

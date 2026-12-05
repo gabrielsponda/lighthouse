@@ -2,35 +2,68 @@ name: collect
 on:
   schedule:
     - cron: "19 * * * *"     # hourly charts
-    - cron: "41 6 * * *"     # daily: full charts, search, Steam
+    - cron: "41 6 * * *"     # daily: full charts, search, Steam, YouTube, cohort, groups, trends
   workflow_dispatch:   # also called hourly/daily by an external cron (cron-job.org) as a fallback
     inputs:
       mode:
-        description: "hourly, daily or both"
+        description: "hourly, daily, both, or extra (cohort/groups/YouTube themes/trends only)"
         default: both
         type: choice
-        options: [both, hourly, daily]
+        options: [both, hourly, daily, extra, tiktok]
 permissions:
   contents: write
-concurrency: collect
+concurrency: collect-${{ github.ref }}
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 170
+    env:
+      STATS_EVERY_H: ${{ vars.STATS_EVERY_H || '1' }}     # repo variable: hourly visits every N hours
+      COHORT_SAMPLE: ${{ vars.COHORT_SAMPLE || '2000' }}  # repo variable: random new universe IDs probed per day
+      ROTRENDS_CAP: ${{ vars.ROTRENDS_CAP || '60' }}      # repo variable: games looked up on Rotrends per day
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: hourly
-        if: (github.event_name == 'schedule' && github.event.schedule != '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'daily')
+        if: (github.event_name == 'schedule' && github.event.schedule != '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'hourly' || inputs.mode == 'both'))
         continue-on-error: true
         run: python -u collect.py hourly
       - name: daily
-        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
+        id: daily
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'daily' || inputs.mode == 'both'))
+        continue-on-error: true
+        run: python -u collect.py daily
+      - name: steam
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'daily' || inputs.mode == 'both'))
+        continue-on-error: true
+        run: python -u collect.py steam
+      - name: youtube
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'daily' || inputs.mode == 'both'))
         continue-on-error: true
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-        run: python -u collect.py daily
+        run: python -u collect.py youtube
+      - name: cohort (new games from day 0)
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly' && inputs.mode != 'tiktok')
+        continue-on-error: true
+        run: python -u collect.py cohort
+      - name: signals (icons, YouTube per theme, Rotrends, groups)
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly' && inputs.mode != 'tiktok')
+        continue-on-error: true
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: python -u collect.py signals
+      - name: trends (Google Trends, best effort)
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly' && inputs.mode != 'tiktok')
+        continue-on-error: true
+        run: pip install -q pytrends==4.9.2 && python -u trends.py
+      - name: tiktok (Apify, needs APIFY_TOKEN secret)
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
+        continue-on-error: true
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python -u tiktok.py
       - name: commit
         if: always()
         run: |
@@ -38,4 +71,4 @@ jobs:
           git config user.email "radar-bot@users.noreply.github.com"
           git add data
           git diff --cached --quiet || git commit -m "data: $(date -u +%FT%H%MZ)"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
