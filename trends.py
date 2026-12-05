@@ -32,9 +32,18 @@ def main():
             out["series"][key] = {}
             for k in range(0, len(qs), 4):
                 batch = qs[k:k + 4]
+                df, err = None, None
+                for wait in (0, 45, 120):  # Google answers 429 in bursts; back off and retry
+                    time.sleep(wait)
+                    try:
+                        py.build_payload([ANCHOR] + [q for _, q in batch], timeframe=tf, geo=geo)
+                        df, err = py.interest_over_time(), None
+                        break
+                    except Exception as e:
+                        err = e
+                        if "429" not in str(e): break
                 try:
-                    py.build_payload([ANCHOR] + [q for _, q in batch], timeframe=tf, geo=geo)
-                    df = py.interest_over_time()
+                    if err: raise err
                     if df is None or df.empty: continue
                     anchor = df[ANCHOR].replace(0, None)
                     for theme, q in batch:
