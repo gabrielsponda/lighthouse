@@ -2,7 +2,7 @@ name: collect
 on:
   schedule:
     - cron: "19 * * * *"     # hourly charts
-    - cron: "41 6 * * *"     # daily: full charts, search, Steam
+    - cron: "41 6 * * *"     # daily: full charts, search, Steam, YouTube, cohort, groups, trends
   workflow_dispatch:   # also called hourly/daily by an external cron (cron-job.org) as a fallback
     inputs:
       mode:
@@ -16,7 +16,10 @@ concurrency: collect
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
+    env:
+      STATS_EVERY_H: ${{ vars.STATS_EVERY_H || '1' }}     # repo variable: hourly visits every N hours
+      COHORT_SAMPLE: ${{ vars.COHORT_SAMPLE || '2000' }}  # repo variable: random new universe IDs probed per day
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,11 +29,22 @@ jobs:
         continue-on-error: true
         run: python -u collect.py hourly
       - name: daily
+        id: daily
         if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
         continue-on-error: true
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: python -u collect.py daily
+      - name: extra (cohort, groups, YouTube per theme)
+        if: steps.daily.conclusion != 'skipped' && steps.daily.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: python -u collect.py extra
+      - name: trends (Google Trends, best effort)
+        if: steps.daily.conclusion != 'skipped' && steps.daily.outcome != 'skipped'
+        continue-on-error: true
+        run: pip install -q pytrends==4.9.2 && python -u trends.py
       - name: commit
         if: always()
         run: |

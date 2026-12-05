@@ -10,3 +10,21 @@ Roda via GitHub Actions (`.github/workflows/collect.yml`); cada coleta vira um c
 
 ## Fontes
 APIs públicas da Roblox (explore-api, search-api, games API — não documentadas oficialmente, podem mudar), Steam Web API, Steam Store API e SteamSpy (estimativas). `data/manual/` tem a primeira coleta manual de 2026-11-29.
+
+## Coorte de jogos novos (`data/cohort/`)
+Todo dia o modo `extra` sorteia ~2.000 universe IDs recentes (os IDs são sequenciais) e guarda os jogos públicos criados nos últimos 3 dias, além dos jogos novos vistos nos charts e na busca. Cada jogo é acompanhado por 45 dias (visitas, jogando, favoritos), **inclusive os que fracassam**, para medir a chance real de sucesso por tema sem viés de sobrevivência. `registry.json` guarda quem entrou e quando.
+
+## Sinais externos
+- `data/youtube_themes/`: Shorts dos últimos 7 dias por tema (contagem e views), consultas em `themes.py`.
+- `data/trends/`: Google Trends por tema, mundo e Brasil, 7 dias e 3 meses, normalizado pela âncora "roblox" (pytrends, não oficial; pode falhar por limite do Google).
+- `data/groups/`: membros dos grupos donos dos jogos do topo e da coorte.
+- Fora (sem API gratuita ou contra os termos): TikTok, Discord, histórico do Rotrends.
+
+## Temas (`themes.py`)
+Classificação por palavras-chave com peso no nome (3), descrição (1) e gênero da Roblox (1). Sem IA. Edite `THEMES` para ajustar.
+
+## Análise (`analysis/analyze.py`)
+Estatística pura, roda toda segunda às 06h BRT (workflow `analyze`) e grava `analysis/out/<data>.md`: crescimento por tema com IC bootstrap, sobrevivência Kaplan-Meier e Cox da coorte, correlação com lag e Granger entre sinais externos e o Roblox, índice de oportunidade (demanda × oferta × monetização) e quebras estruturais. Rodar local: `pip install -r analysis/requirements.txt && python analysis/analyze.py`.
+
+## Ajustes (variáveis do repositório)
+`STATS_EVERY_H` (padrão 1): visitas horárias a cada N horas. `COHORT_SAMPLE` (padrão 2000): IDs sorteados por dia.

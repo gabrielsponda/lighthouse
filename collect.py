@@ -7,7 +7,7 @@ UA = {"User-Agent": "roblox-radar/1.0", "Accept": "application/json"}
 NOW = datetime.now(timezone.utc)
 STAMP = NOW.strftime("%Y-%m-%dT%H%MZ")
 MODE = sys.argv[1] if len(sys.argv) > 1 else "hourly"
-DEADLINE = time.time() + (50 if MODE == "daily" else 20) * 60  # stop calling APIs; save partial data
+DEADLINE = time.time() + (50 if MODE in ("daily", "extra") else 20) * 60  # stop calling APIs; save partial data
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 def get(url, tries=4):
@@ -218,9 +218,115 @@ def youtube(trending_names):
     print(f"youtube ok: {sum(len(v) for v in out['windows'].values())} window videos, {len(out['games'])} games", flush=True)
     return out
 
+# ---------------------------------------------------------------------------------------------------------------
+# "extra" mode (daily): new-game cohort from day 0, creator-group members, YouTube Shorts per theme.
+
+DEFAULT_NAME = re.compile(r"('s Place|'s place)\s*\d*$|^untitled|^place\s*\d*$|^baseplate", re.I)
+
+def raw_games(ids, sleep=2):
+    out = {}
+    for k in range(0, len(ids), 50):
+        j = get("https://games.roblox.com/v1/games?universeIds=" + ",".join(map(str, ids[k:k+50])), tries=3)
+        for g in (j or {}).get("data", []): out[str(g["id"])] = g
+        time.sleep(sleep)
+    return out
+
+def cohort(day):
+    """Track every new game from (near) day 0, including the ones that never take off, so success rates per theme
+    are not survivorship-biased. Discovery: (a) random sample of the newest universe IDs (IDs are sequential),
+    (b) games created in the last 7 days seen in today's charts/search. Tracking: daily stats for 45 days."""
+    reg_p = os.path.join(ROOT, "cohort", "registry.json")
+    reg = json.load(open(reg_p)) if os.path.exists(reg_p) else {}
+    meta = json.load(open(META)) if os.path.exists(META) else {}
+    cutoff = datetime.fromtimestamp(NOW.timestamp() - 7 * 86400, timezone.utc).isoformat()
+    for u, m in meta.items():  # (b) charts/search
+        if u not in reg and (m.get("created") or "") >= cutoff:
+            reg[u] = {"first": day, "created": m.get("created"), "n": m.get("n"), "src": "chart", "genre": m.get("genre"),
+                      "ctype": m.get("creator_type")}
+    import random
+    top = max([int(u) for u in meta] + [int(u) for u in reg] + [0])
+    n = int(os.environ.get("COHORT_SAMPLE") or 2000)
+    sample = sorted(random.sample(range(top - 400_000, top + 100_000), n)) if top else []
+    found = raw_games(sample, sleep=2)
+    recent = datetime.fromtimestamp(NOW.timestamp() - 3 * 86400, timezone.utc).isoformat()
+    kept = 0
+    for u, g in found.items():
+        nm = (g.get("name") or "").strip()
+        if (g.get("created") or "") < recent or DEFAULT_NAME.search(nm) or u in reg: continue
+        cr = g.get("creator") or {}
+        reg[u] = {"first": day, "created": g.get("created"), "n": nm, "src": "sample", "genre": g.get("genre_l1"),
+                  "ctype": cr.get("type"), "cid": cr.get("id"), "desc": (g.get("description") or "")[:300]}
+        kept += 1
+    save("cohort/registry.json", reg)
+    live_from = datetime.fromtimestamp(NOW.timestamp() - 45 * 86400, timezone.utc).isoformat()
+    track = sorted((u for u, r in reg.items() if (r.get("created") or "") >= live_from), key=int)[:6000]
+    stats = raw_games(track, sleep=2)
+    snap = {"at": NOW.isoformat(), "sample": {"n": n, "found": len(found), "kept": kept, "max_id": max(map(int, found), default=None),
+                                              "range": [sample[0], sample[-1]] if sample else None},
+            "stats": {u: [g.get("visits"), g.get("playing"), g.get("favoritedCount"), g.get("updated")] for u, g in stats.items()}}
+    save(f"cohort/{day}.json", snap)
+    print(f"cohort: sampled {n} ids, {len(found)} exist, {kept} new kept; registry {len(reg)}, tracked {len(stats)}", flush=True)
+    return snap
+
+def groups(day, cap=300):
+    """Member counts of the groups that own the top and cohort games (community growth as a leading signal)."""
+    meta = json.load(open(META)) if os.path.exists(META) else {}
+    reg_p = os.path.join(ROOT, "cohort", "registry.json")
+    reg = json.load(open(reg_p)) if os.path.exists(reg_p) else {}
+    dp = os.path.join(ROOT, "daily", f"{day}.json")
+    order = []
+    if os.path.exists(dp):
+        d = json.load(open(dp))
+        for sid in ("top-earning", "top-trending", "up-and-coming", "top-playing-now"):
+            for x in d.get("charts", {}).get("all-computer", []):
+                if x["sortId"] == sid: order += [str(g["u"]) for g in x["games"]]
+    cs = os.path.join(ROOT, "cohort", f"{day}.json")
+    if os.path.exists(cs):  # cohort games that got some traction
+        st = json.load(open(cs))["stats"]
+        order += [u for u, v in sorted(st.items(), key=lambda kv: -(kv[1][0] or 0)) if (v[0] or 0) >= 1000]
+    gids = []
+    for u in order:
+        m = meta.get(u) or reg.get(u) or {}
+        gid = m.get("creator_id") or m.get("cid")
+        if (m.get("creator_type") or m.get("ctype")) == "Group" and gid and gid not in gids: gids.append(gid)
+    out = {}
+    for gid in gids[:cap]:
+        j = get(f"https://groups.roblox.com/v1/groups/{gid}", tries=2)
+        if j: out[str(gid)] = {"members": j.get("memberCount"), "name": j.get("name")}
+        time.sleep(0.5)
+    save(f"groups/{day}.json", {"at": NOW.isoformat(), "groups": out})
+    print(f"groups: {len(out)}/{len(gids)} (cap {cap})", flush=True)
+
+def youtube_themes(day):
+    """Shorts (<4 min) published in the last 7 days per theme query: count + views. ~100 quota units per query."""
+    key = os.environ.get("YT_API_KEY")
+    if not key: print("youtube themes skipped: no YT_API_KEY", flush=True); return
+    from themes import all_queries
+    after = datetime.fromtimestamp(NOW.timestamp() - 7 * 86400, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    out = {"at": NOW.isoformat(), "themes": {}}
+    for theme, qs in all_queries().items():
+        q = qs[0]
+        j = get(YT + "search?" + urllib.parse.urlencode({"part": "id", "type": "video", "q": q, "order": "viewCount", "videoDuration": "short",
+                                                          "publishedAfter": after, "maxResults": 50, "key": key}), tries=2) or {}
+        ids = [i["id"]["videoId"] for i in j.get("items", []) if i.get("id", {}).get("videoId")]
+        vids = []
+        if ids:
+            v = get(YT + "videos?" + urllib.parse.urlencode({"part": "statistics,snippet", "id": ",".join(ids), "key": key}), tries=2) or {}
+            vids = [{"id": x["id"], "views": int(x.get("statistics", {}).get("viewCount", 0)), "t": x.get("snippet", {}).get("title"),
+                     "pub": x.get("snippet", {}).get("publishedAt")} for x in v.get("items", [])]
+        out["themes"][theme] = {"q": q, "total": (j.get("pageInfo") or {}).get("totalResults"), "n": len(vids),
+                                "views": sum(x["views"] for x in vids), "top": sorted(vids, key=lambda x: -x["views"])[:10]}
+    save(f"youtube_themes/{day}.json", out)
+    print(f"youtube themes ok: {len(out['themes'])}", flush=True)
+
 def main():
-    mode = sys.argv[1] if len(sys.argv) > 1 else "hourly"
+    mode = MODE
     day = NOW.strftime("%Y-%m-%d")
+    if mode == "extra":
+        for name, fn in (("cohort", cohort), ("groups", groups), ("youtube_themes", youtube_themes)):
+            try: fn(day)
+            except Exception as e: print(f"{name} failed: {e}", file=sys.stderr)
+        return
     if mode == "hourly":
         # Compact: every sort, PC only (phone lists are near-identical); ranks + live players + votes, names in a map,
         # plus total visits/favorites of every charted game (visits per hour = real traffic, not just concurrency).
@@ -231,7 +337,9 @@ def main():
                 for g in x["games"]:
                     snap["players"][g["u"]] = g["p"]; snap["names"][g["u"]] = g["n"]; snap["votes"][g["u"]] = [g["up"], g["down"]]
         save(f"hourly/{day}/{STAMP}.json", snap)  # save before the slower stats step
+        every = int(os.environ.get("STATS_EVERY_H") or 1)  # repo variable; raise it to save Actions minutes
         try:
+            if NOW.hour % every: raise RuntimeError(f"stats skipped this hour (every {every}h)")
             dyn = game_details(sorted(i for i in snap["players"] if i), sleep=2, votes=False)
             snap["stats"] = {u: [d.get("visits"), d.get("fav"), d.get("playing")] for u, d in dyn.items()}  # [visits, favorites, playing]
             save(f"hourly/{day}/{STAMP}.json", snap)
