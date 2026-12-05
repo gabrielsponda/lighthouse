@@ -66,5 +66,14 @@ def themes_of(name, desc="", genre=""):
     return sorted(c, key=c.get, reverse=True) or ["outros"]
 
 
+# TikTok hashtag per theme (TikTok keyword search is blocked for the data provider; hashtags work).
+TIKTOK_TAGS = {"kaiju-criaturas": "robloxkaiju", "clean-restore": "robloxclean", "for-animals": "throwfoodforanimals",
+               "throw-launch": "robloxthrow", "grow-evolve": "robloxgrow", "steal-heist": "robloxsteal", "ragdoll-fisica": "robloxragdoll",
+               "anomaly": "robloxanomaly", "horror": "robloxhorror", "sobrevivencia-dias": "99nightsintheforest", "tycoon": "robloxtycoon",
+               "tower-defense": "robloxtowerdefense", "rng-cartas": "robloxrng", "anime": "robloxanime", "pvp-luta": "robloxbattlegrounds",
+               "party-social": "robloxpartygame", "coop-trabalho": "robloxcoop", "veiculos": "robloxcars", "loja-cozinha": "robloxrestaurant",
+               "obby": "robloxobby", "pesca": "robloxfishing", "roleplay-vida": "robloxroleplay"}
+
+
 def all_queries():
     return {t: v["queries"] for t, v in THEMES.items()}

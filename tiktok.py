@@ -3,14 +3,14 @@
 
 TikTok has no public API for commercial use, so this uses a paid data provider instead of scraping TikTok
 directly from GitHub's IPs. Actor: igolaizola/tiktok-scraper (US$0.30 per 1,000 videos on the free plan). With the defaults
-(22 themes x 15 videos a day) that is ~10K videos a month, about US$3, inside Apify's US$5 free monthly credit.
+(22 hashtags x 15 videos a day) is ~10K videos a month, ~US$2 measured (US$0.06 per run), inside Apify's US$5 free monthly credit.
 Output: data/tiktok/YYYY-MM-DD.json with, per theme, video count, views of videos posted in the last 7 days,
 and the top 10 videos.
 """
 import json, os, sys, time, urllib.request
 from datetime import datetime, timezone
 
-from themes import all_queries
+from themes import TIKTOK_TAGS
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 NOW = datetime.now(timezone.utc)
@@ -23,7 +23,7 @@ def main():
     if not token:
         print("tiktok skipped: no APIFY_TOKEN secret", flush=True); return
     # Hashtags, not keyword search: TikTok's search endpoint answers the provider with a Cloudflare challenge (403).
-    qs = {t: q[0].replace(" ", "").replace("+", "plus").lower() for t, q in all_queries().items()}  # "roblox kaiju" -> robloxkaiju
+    qs = dict(TIKTOK_TAGS)
     body = json.dumps({"hashtags": list(qs.values()), "maxVideosPerInput": PER, "maxTotalVideos": PER * len(qs)}).encode()
     api = "https://api.apify.com/v2"
     def call(path, data=None):
