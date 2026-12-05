@@ -1,0 +1,87 @@
+"""Small statistical helpers used by analyze.py (numpy/pandas only)."""
+import numpy as np
+import pandas as pd
+
+
+def bh_fdr(p):
+    """Benjamini-Hochberg q-values (NaN-safe)."""
+    p = pd.Series(p, dtype=float)
+    ok = p.dropna()
+    if ok.empty: return p
+    n = len(ok)
+    order = ok.sort_values()
+    q = (order * n / np.arange(1, n + 1))[::-1].cummin()[::-1].clip(upper=1)
+    return q.reindex(p.index)
+
+
+def eb_normal(theta, se):
+    """Empirical-Bayes normal-normal shrinkage: pulls noisy estimates (big SE) toward the precision-weighted mean.
+    Returns (shrunk, prior_mean, tau2)."""
+    theta, se = np.asarray(theta, float), np.asarray(se, float)
+    ok = np.isfinite(theta) & np.isfinite(se) & (se > 0)
+    if ok.sum() < 3: return theta, np.nan, np.nan
+    w = 1 / se[ok] ** 2
+    mu = (w * theta[ok]).sum() / w.sum()
+    tau2 = max(0.0, np.var(theta[ok], ddof=1) - np.mean(se[ok] ** 2))
+    b = np.where(ok, tau2 / (tau2 + se ** 2), np.nan)
+    return np.where(ok, mu + b * (theta - mu), theta), mu, tau2
+
+
+def eb_beta(k, n):
+    """Empirical-Bayes beta-binomial shrinkage of rates k/n (method of moments). Returns (shrunk rates, a, b)."""
+    k, n = np.asarray(k, float), np.asarray(n, float)
+    ok = n > 0
+    if ok.sum() < 3 or k[ok].sum() == 0: return np.where(ok, k / np.maximum(n, 1), np.nan), np.nan, np.nan
+    p = k[ok] / n[ok]
+    m = (k[ok].sum() / n[ok].sum())
+    v = np.var(p, ddof=1)
+    nbar = n[ok].mean()
+    # var(p) ~ m(1-m)/nbar + m(1-m)*rho ; prior strength a+b = 1/rho - 1
+    rho = max((v - m * (1 - m) / nbar) / max(m * (1 - m), 1e-12), 1e-4)
+    s = 1 / rho - 1
+    a, b = m * s, (1 - m) * s
+    return np.where(ok, (k + a) / (n + a + b), np.nan), a, b
+
+
+def km_truncated(entry, exit_, event, at=(7, 14, 30)):
+    """Kaplan-Meier with delayed entry (left truncation): a game is at risk at time t only if entry < t <= exit.
+    Returns {x: P(event by x)}."""
+    entry, exit_, event = (np.asarray(a, float) for a in (entry, exit_, event))
+    times = np.unique(exit_[event > 0])
+    s, curve = 1.0, []
+    for t in times:
+        at_risk = ((entry < t) & (exit_ >= t)).sum()
+        d = ((exit_ == t) & (event > 0)).sum()
+        if at_risk > 0: s *= 1 - d / at_risk
+        curve.append((t, s))
+    out = {}
+    for x in at:
+        sx = 1.0
+        for t, v in curve:
+            if t <= x: sx = v
+        out[x] = 1 - sx
+    return out
+
+
+def perm_max_lag_corr(dx, dy, lags=range(0, 8), n_perm=500, rng=None):
+    """Best |corr| over lags between dx(t-lag) and dy(t), with a permutation p-value that accounts for picking the
+    best lag (dx is shuffled, which breaks any lead/lag relation)."""
+    rng = rng or np.random.default_rng(0)
+    dx, dy = pd.Series(dx).reset_index(drop=True), pd.Series(dy).reset_index(drop=True)
+    def best(x):
+        cs = [(lag, x.shift(lag).corr(dy)) for lag in lags]
+        cs = [c for c in cs if c[1] == c[1]]
+        return max(cs, key=lambda c: abs(c[1])) if cs else (None, np.nan)
+    lag, c = best(dx)
+    if c != c: return lag, c, np.nan
+    vals = dx.values.copy()
+    hits = 0
+    for _ in range(n_perm):
+        rng.shuffle(vals)
+        if abs(best(pd.Series(vals))[1]) >= abs(c): hits += 1
+    return lag, c, (hits + 1) / (n_perm + 1)
+
+
+def zscore(s):
+    s = pd.Series(s, dtype=float)
+    return (s - s.mean()) / s.std() if s.notna().sum() > 2 and s.std() > 0 else s * 0
