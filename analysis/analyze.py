@@ -502,6 +502,8 @@ def classifier_quality():
     d = pd.read_csv(p, dtype=str).fillna("")
     d = d[d.label.str.strip() != ""]
     if len(d) < 30: return None, f"{len(d)} de 200 jogos rotulados; rotule a coluna `label` (temas separados por ;)"
+    # re-classify with the CURRENT themes.py, so the score follows keyword tweaks (the CSV column is only a hint)
+    d["predicted"] = [";".join(themes_of(n, de, g)) for n, de, g in zip(d.name, d.desc, d.get("genre", pd.Series([""] * len(d), index=d.index)))]
     pred = d.predicted.str.split(";").map(set); true = d.label.str.split(";").map(lambda x: {t.strip() for t in x if t.strip()})
     rows = []
     for th in sorted(set().union(*true) | set().union(*pred)):
