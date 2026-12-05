@@ -3,7 +3,7 @@
 
 TikTok has no public API for commercial use, so this uses a paid data provider instead of scraping TikTok
 directly from GitHub's IPs. Actor: igolaizola/tiktok-scraper (~US$0.20 per 1,000 videos). With the defaults
-(22 themes x 30 videos a day) that is ~20K videos a month, about US$4, inside Apify's free monthly credit.
+(22 themes x 20 videos a day) that is ~13K videos a month, about US$2.60, inside Apify's free monthly credit.
 Output: data/tiktok/YYYY-MM-DD.json with, per theme, video count, views of videos posted in the last 7 days,
 and the top 10 videos.
 """
@@ -15,7 +15,7 @@ from themes import all_queries
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 NOW = datetime.now(timezone.utc)
 ACTOR = os.environ.get("TIKTOK_ACTOR") or "igolaizola~tiktok-scraper"
-PER = int(os.environ.get("TIKTOK_PER_THEME") or 30)
+PER = int(os.environ.get("TIKTOK_PER_THEME") or 20)
 
 
 def main():
