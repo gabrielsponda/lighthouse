@@ -30,7 +30,8 @@ warnings.filterwarnings("ignore")
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO); sys.path.insert(0, HERE)
-from themes import themes_of  # noqa: E402
+from themes import THEMES, themes_of  # noqa: E402
+import misclass  # noqa: E402
 from stats_utils import bh_fdr, eb_beta, eb_normal, km_truncated, perm_max_lag_corr, zscore  # noqa: E402
 import formulas  # noqa: E402
 
@@ -79,7 +80,7 @@ def theme_map(names):
     out = {}
     for u in set(map(int, meta)) | set(map(int, reg)) | set(names):
         m = meta.get(str(u)) or reg.get(str(u)) or {}
-        out[u] = themes_of(m.get("n") or names.get(u, ""), m.get("desc", ""), m.get("genre", ""))
+        out[u] = themes_of(m.get("n") or names.get(u, ""), m.get("desc", ""), m.get("genre", ""), m.get("genre2", ""))
     return out, meta, reg
 
 
@@ -496,28 +497,44 @@ def change_points(ccu, tmap):
 
 
 # ------------------------------------------------------------------ 9. classifier quality
-def classifier_quality():
-    p = os.path.join(HERE, "labels", "sample.csv")
-    if not os.path.exists(p): return None, "amostra não criada (python analysis/label_sample.py)"
-    d = pd.read_csv(p, dtype=str).fillna("")
-    d = d[d.label.str.strip() != ""]
-    if len(d) < 30: return None, f"{len(d)} de 200 jogos rotulados; rotule a coluna `label` (temas separados por ;)"
-    # re-classify with the CURRENT themes.py, so the score follows keyword tweaks (the CSV column is only a hint)
-    d["predicted"] = [";".join(themes_of(n, de, g)) for n, de, g in zip(d.name, d.desc, d.get("genre", pd.Series([""] * len(d), index=d.index)))]
-    pred = d.predicted.str.split(";").map(set); true = d.label.str.split(";").map(lambda x: {t.strip() for t in x if t.strip()})
-    rows = []
-    for th in sorted(set().union(*true) | set().union(*pred)):
-        tp = sum(th in p_ and th in t_ for p_, t_ in zip(pred, true)); fp = sum(th in p_ and th not in t_ for p_, t_ in zip(pred, true))
-        fn = sum(th not in p_ and th in t_ for p_, t_ in zip(pred, true))
-        rows.append({"theme": th, "support": tp + fn, "precision": tp / (tp + fp) if tp + fp else np.nan, "recall": tp / (tp + fn) if tp + fn else np.nan})
-    res = pd.DataFrame(rows)
-    res["f1"] = 2 * res.precision * res.recall / (res.precision + res.recall)
-    tp = sum(len(p_ & t_) for p_, t_ in zip(pred, true)); fp = sum(len(p_ - t_) for p_, t_ in zip(pred, true))
-    fn = sum(len(t_ - p_) for p_, t_ in zip(pred, true))
-    exact = np.mean([p_ == t_ for p_, t_ in zip(pred, true)])
-    note = (f"{len(d)} jogos rotulados; micro precisão {tp / max(tp + fp, 1):.2f}, recall {tp / max(tp + fn, 1):.2f}; "
-            f"{exact:.0%} com todos os temas certos. Recall baixo num tema = ele está subcontado nas seções acima")
-    return res.sort_values("support", ascending=False), note
+def classifier_rates(meta):
+    """Design-weighted precision (PPV) and sensitivity per theme from the labelled sample, with bootstrap SDs."""
+    d = misclass.load(meta)
+    if d is None: return None, None
+    return misclass.rates(d, themes_of, list(THEMES), B=300), d
+
+
+def classifier_quality(R, d):
+    if not os.path.exists(os.path.join(HERE, "labels", "sample.csv")): return None, "amostra não criada (python analysis/label_sample.py)"
+    if R is None: return None, "menos de 30 jogos rotulados; rotule a coluna `label` (temas separados por ;)"
+    pred, true = misclass._sets(d, themes_of)
+    w = d.w.values
+    tp = sum(wi * len(p & t) for p, t, wi in zip(pred, true, w)); fp = sum(wi * len(p - t) for p, t, wi in zip(pred, true, w))
+    fn = sum(wi * len(t - p) for p, t, wi in zip(pred, true, w))
+    exact = np.average([p == t for p, t in zip(pred, true)], weights=w)
+    raw = cor = better = 0
+    for seed in range(30):  # repeated half/half splits: does the count correction beat the raw counts out of sample?
+        _, a, b = misclass.validate(d.sample(frac=1, random_state=seed), themes_of, list(THEMES))
+        raw += a / 30; cor += b / 30; better += b < a
+    res = R.reset_index()[["theme", "ppv", "ppv_sd", "sens", "sens_sd", "true_w"]].rename(columns={"true_w": "support_w"})
+    note = (f"{len(d)} jogos rotulados (pesos do sorteio estratificado, temas recalculados com o themes.py atual); "
+            f"precisão {tp / max(tp + fp, 1e-9):.2f}, recall {tp / max(tp + fn, 1e-9):.2f}, {exact:.0%} com todos os temas certos. "
+            f"Validação metade/metade (30 sorteios): erro da prevalência por tema {raw * 100:.2f} p.p. bruto vs {cor * 100:.2f} p.p. "
+            f"corrigido (correção melhor em {better}/30) — "
+            + ("a correção ajuda, mas fica como análise de sensibilidade." if cor < raw else
+               "com 200 rótulos a correção ainda erra mais do que corrige; as colunas *_corr nas seções 2 e 4 são só "
+               "sensibilidade (o índice usa os valores brutos).") + " ppv baixo = tema inflado por jogos de fora; sens baixa = tema subcontado")
+    return res.sort_values("ppv"), note
+
+
+def add_misclass(df, R, col, se_col=None, base=0.0):
+    """Sensitivity columns: estimate and SE after undoing the dilution by misclassified games (misclass.correct_mean)."""
+    if df is None or R is None or col not in df: return df
+    r = R.reindex(df.theme)
+    est, se = misclass.correct_mean(df[col].values, df[se_col].values if se_col else 0.0, r.ppv.values, r.ppv_sd.values, base)
+    df = df.copy(); df["ppv"] = r.ppv.values; df[f"{col}_corr"] = est
+    if se_col: df[f"{se_col}_corr"] = se
+    return df
 
 
 # ------------------------------------------------------------------ report
@@ -563,9 +580,11 @@ def main():
            fmt(cl, ["cluster", "games", "top_terms", "ccu_per_game", "share_outros", "examples"])]
     out["formulas"] = {"phrases": ph.to_dict("records") if ph is not None else None, "clusters": cl.to_dict("records") if cl is not None else None}
 
+    R, lab = classifier_rates(meta)
     gr, note = growth(ccu, tmap)
+    gr = add_misclass(gr, R, "vs_market", "se")
     md += ["\n## 2. Crescimento por tema (jogos dos charts)\n", f"_{note}_\n\n",
-           fmt(gr, ["theme", "games", "vs_market_pct_day_shrunk", "vs_market", "se", "q_fdr", "ccu"])]
+           fmt(gr, ["theme", "games", "vs_market_pct_day_shrunk", "vs_market", "se", "q_fdr", "ppv", "vs_market_corr", "se_corr", "ccu"])]
     out["growth"] = gr.to_dict("records") if gr is not None else note
 
     sg = cohort_games(reg, panel, tmap, a.success_vpd)
@@ -578,8 +597,12 @@ def main():
         out["success"] = {"km": sv["km"].to_dict("records"), "events": sv["events"]}
 
     sup, note = supply_section(sg, ccu, tmap)
+    if sup is not None and R is not None:
+        r = R.reindex(sup.index)
+        sup["games_1k_corr"] = misclass.correct_count(sup.games_1k, r.ppv, r.sens).round(1)
     md += ["\n## 4. Oferta e monetização\n", f"_{note}_\n\n", fmt(sup.reset_index().rename(columns={"index": "theme"}) if sup is not None else None)]
     mon, note = monetization_section(ranks, ccu, tmap)
+    mon = add_misclass(mon, R, "efficiency", "se")
     md += [f"\n_{note}_\n\n", fmt(mon)]
     out["supply"] = sup.reset_index().to_dict("records") if sup is not None else None
     out["monetization"] = mon.to_dict("records") if mon is not None else note
@@ -600,7 +623,7 @@ def main():
     md += ["\n## 8. Quebras estruturais\n", f"_{note}_\n\n", fmt(cp)]
     out["change_points"] = cp.to_dict("records") if cp is not None else note
 
-    cq, note = classifier_quality()
+    cq, note = classifier_quality(R, lab)
     md += ["\n## 9. Qualidade da classificação de temas\n", f"_{note}_\n\n", fmt(cq) if cq is not None else ""]
 
     stamp = f"{NOW:%Y-%m-%d}"

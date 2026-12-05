@@ -256,7 +256,7 @@ def cohort(day):
         nm = (g.get("name") or "").strip()
         if (g.get("created") or "") < recent or DEFAULT_NAME.search(nm) or u in reg: continue
         cr = g.get("creator") or {}
-        reg[u] = {"first": day, "created": g.get("created"), "n": nm, "src": "sample", "genre": g.get("genre_l1"),
+        reg[u] = {"first": day, "created": g.get("created"), "n": nm, "src": "sample", "genre": g.get("genre_l1"), "genre2": g.get("genre_l2"),
                   "ctype": cr.get("type"), "cid": cr.get("id"), "desc": (g.get("description") or "")[:300],
                   "v0": g.get("visits"), "max": g.get("maxPlayers"), "place": g.get("rootPlaceId"),
                   "frac": n / (hi_id - lo_id)}  # sampling fraction of the ID range that day (for entry-rate estimates)
