@@ -6,10 +6,10 @@ on:
   workflow_dispatch:   # also called hourly/daily by an external cron (cron-job.org) as a fallback
     inputs:
       mode:
-        description: "hourly, daily or both"
+        description: "hourly, daily, both, or extra (cohort/groups/YouTube themes/trends only)"
         default: both
         type: choice
-        options: [both, hourly, daily]
+        options: [both, hourly, daily, extra]
 permissions:
   contents: write
 concurrency: collect
@@ -25,24 +25,24 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: hourly
-        if: (github.event_name == 'schedule' && github.event.schedule != '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'daily')
+        if: (github.event_name == 'schedule' && github.event.schedule != '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'hourly' || inputs.mode == 'both'))
         continue-on-error: true
         run: python -u collect.py hourly
       - name: daily
         id: daily
-        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'daily' || inputs.mode == 'both'))
         continue-on-error: true
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: python -u collect.py daily
       - name: extra (cohort, groups, YouTube per theme)
-        if: steps.daily.conclusion != 'skipped' && steps.daily.outcome != 'skipped'
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
         continue-on-error: true
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: python -u collect.py extra
       - name: trends (Google Trends, best effort)
-        if: steps.daily.conclusion != 'skipped' && steps.daily.outcome != 'skipped'
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
         continue-on-error: true
         run: pip install -q pytrends==4.9.2 && python -u trends.py
       - name: commit
