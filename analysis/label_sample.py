@@ -19,7 +19,7 @@ from themes import THEMES, themes_of  # noqa: E402
 DATA = os.environ.get("RADAR_DATA") or os.path.join(os.path.dirname(HERE), "data")
 OUT = os.path.join(HERE, "labels", "sample.csv")
 DEFAULT_NAME = re.compile(r"'s place\b|^untitled|^place\s*\d*$|^baseplate|^new game\b|^my game\b", re.I)
-COLS = ["u", "src", "name", "desc", "genre", "predicted", "label"]
+COLS = ["u", "src", "name", "desc", "genre", "genre2", "predicted", "label", "w"]
 
 
 def jload(p):
@@ -44,15 +44,21 @@ def stratified(items, k, rng):
     by = {}
     for it in items:
         u, src, m = it
-        by.setdefault(themes_of(m.get("n"), m.get("desc", ""), m.get("genre", ""))[0], []).append(it)
+        by.setdefault(themes_of(m.get("n"), m.get("desc", ""), m.get("genre", ""), m.get("genre2", ""))[0], []).append(it)
     for v in by.values(): rng.shuffle(v)
     quota = max(1, k // (len(THEMES) + 1))
     out = [it for v in by.values() for it in v[:quota]]
     rest = [it for v in by.values() for it in v[quota:]]
     rng.shuffle(rest)
     out += rest[:max(0, k - len(out))]
+    out = out[:k]
+    # design weight = games in the stratum / sampled in the stratum (misclass.py uses it to estimate rates)
+    key = {id(it): s for s, v in by.items() for it in v}
+    picked = {}
+    for it in out: picked[key[id(it)]] = picked.get(key[id(it)], 0) + 1
+    out = [(it, len(by[key[id(it)]]) / picked[key[id(it)]]) for it in out]
     rng.shuffle(out)
-    return out[:k]
+    return out
 
 
 def main():
@@ -71,19 +77,20 @@ def main():
     half = a.n // 2
     picked = stratified(charts, half, rng) + stratified(cohort, a.n - half, rng)
     if len(picked) < a.n:  # top up from whichever pool still has games
-        seen = {u for u, _, _ in picked}
-        extra = [it for it in charts + cohort if it[0] not in seen]
+        seen = {it[0][0] for it in picked}
+        extra = [(it, 1.0) for it in charts + cohort if it[0] not in seen]
         rng.shuffle(extra); picked += extra[:a.n - len(picked)]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLS)
         w.writeheader()
-        for u, src, m in picked:
+        for (u, src, m), wt in picked:
             desc = re.sub(r"\s+", " ", (m.get("desc") or ""))[:300]
             w.writerow({"u": u, "src": src, "name": m.get("n", ""), "desc": desc, "genre": m.get("genre", ""),
-                        "predicted": ";".join(themes_of(m.get("n"), m.get("desc", ""), m.get("genre", ""))), "label": ""})
-    print(f"{len(picked)} games -> {OUT} ({sum(s == 'charts' for _, s, _ in picked)} charts, "
-          f"{sum(s == 'cohort' for _, s, _ in picked)} cohort). Fill the `label` column.")
+                        "genre2": m.get("genre2", ""), "w": round(wt, 3),
+                        "predicted": ";".join(themes_of(m.get("n"), m.get("desc", ""), m.get("genre", ""), m.get("genre2", ""))), "label": ""})
+    print(f"{len(picked)} games -> {OUT} ({sum(it[1] == 'charts' for it, _ in picked)} charts, "
+          f"{sum(it[1] == 'cohort' for it, _ in picked)} cohort). Fill the `label` column.")
 
 
 if __name__ == "__main__":

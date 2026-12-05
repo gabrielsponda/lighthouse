@@ -49,23 +49,39 @@ THEMES = {
 GENRE_HINTS = {"Survival": ["sobrevivencia-dias", "horror"], "Strategy": ["tower-defense"], "Shooter": ["pvp-luta"],
                "Party & Casual": ["party-social"], "Obby & Platformer": ["obby"], "Roleplay & Avatar Sim": ["roleplay-vida"],
                "Sports & Racing": ["veiculos"]}
+# Roblox's official subgenre (genre_l2) is more specific than genre_l1: (theme, weight). Weight 2 alone reaches the
+# minimum score (the subgenre settles it); weight 1 only tips a keyword hit in the description.
+SUBGENRE_HINTS = {"Tycoon": [("tycoon", 1)], "Idle": [("tycoon", 1)], "Incremental Simulator": [("grow-evolve", 1)],  # Roblox tags most base-building "steal/throw" games Tycoon, so only a tip
+                  "Tower Defense": [("tower-defense", 2)], "Battlegrounds & Fighting": [("pvp-luta", 2)],
+                  "Deathmatch Shooter": [("pvp-luta", 2)], "Battle Royale": [("pvp-luta", 2)],
+                  "Vehicle Sim": [("veiculos", 2)], "Racing": [("veiculos", 2)], "Physics Sim": [("ragdoll-fisica", 1)],
+                  "Escape": [("horror", 1), ("obby", 1)],
+                  "Classic Obby": [("obby", 2)], "Tower Obby": [("obby", 2)], "Runner": [("obby", 1)],
+                  "Life": [("roleplay-vida", 2)], "Morph Roleplay": [("roleplay-vida", 2)],
+                  "Quiz": [("party-social", 2)], "Minigame": [("party-social", 2)], "Board & Card Games": [("party-social", 2)],
+                  "Coloring & Drawing": [("party-social", 2)], "Open World & Survival RPG": [("sobrevivencia-dias", 1)]}
+# l1 hint is skipped when the subgenre already points elsewhere inside that genre (e.g. Sports & Racing / Sports).
+GENRE_HINT_SKIP = {("Sports & Racing", "Sports"), ("Survival", "Escape")}
 
 _RX = {t: [(k, re.compile(r"(?<![a-z])" + re.escape(k.strip()) + r"(?:s|es)?(?![a-z])")) for k in v["kw"]] for t, v in THEMES.items()}
 
 
-def classify(name, desc="", genre="", min_score=2):
-    """Return {theme: score} for themes scoring >= min_score."""
+def classify(name, desc="", genre="", genre2="", min_score=2):
+    """Return {theme: score} for themes scoring >= min_score. genre/genre2 = Roblox genre_l1/genre_l2."""
     n, d = (name or "").lower(), (desc or "").lower()[:400]
+    sub = dict(SUBGENRE_HINTS.get(genre2 or "", []))
+    l1 = [] if (genre, genre2) in GENRE_HINT_SKIP else GENRE_HINTS.get(genre or "", [])
     out = {}
     for t, rules in _RX.items():
         s = sum(3 for _, rx in rules if rx.search(n)) + min(3, sum(1 for _, rx in rules if rx.search(d)))
-        s += 1 if t in GENRE_HINTS.get(genre or "", []) else 0
+        s += 1 if t in l1 else 0
+        s += sub.get(t, 0)
         if s >= min_score: out[t] = s
     return out
 
 
-def themes_of(name, desc="", genre=""):
-    c = classify(name, desc, genre)
+def themes_of(name, desc="", genre="", genre2=""):
+    c = classify(name, desc, genre, genre2)
     return sorted(c, key=c.get, reverse=True) or ["outros"]
 
 

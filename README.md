@@ -24,7 +24,7 @@ Todo dia o modo `extra` sorteia ~2.000 universe IDs recentes (os IDs são sequen
 - Fora: Discord.
 
 ## Temas (`themes.py`)
-Classificação por palavras-chave com peso no nome (3), descrição (1) e gênero da Roblox (1). Sem IA. Edite `THEMES` para ajustar.
+Classificação por palavras-chave com peso no nome (3), descrição (1), gênero da Roblox (1) e subgênero oficial (`SUBGENRE_HINTS`, 1 ou 2). Sem IA. Edite `THEMES` para ajustar.
 
 ## Análise (`analysis/analyze.py`)
 Estatística pura, sem IA. Roda toda segunda às 06h BRT (workflow `analyze`) e grava `analysis/out/<data>.md` e `.json`. Seções:
@@ -38,7 +38,7 @@ Estatística pura, sem IA. Roda toda segunda às 06h BRT (workflow `analyze`) e 
 6. **Índice de oportunidade** = 1,5×P(sucesso) + crescimento + 0,5×sinais externos + demanda por unidade de oferta + 0,5×monetização (z-scores). Salvo em `analysis/history/index_<data>.csv`.
 7. **Backtest**: cada índice salvo é comparado com a taxa de sucesso real dos lançamentos dos 14 dias seguintes (Spearman). Primeiro teste possível ~44 dias após o primeiro índice.
 8. **Quebras estruturais** por tema em painel fixo, relativas ao mercado.
-9. **Qualidade da classificação**: precisão/recall por tema contra `analysis/labels/sample.csv`.
+9. **Qualidade da classificação** (`misclass.py`): precisão (PPV) e sensibilidade por tema contra `analysis/labels/sample.csv`, com os pesos do sorteio estratificado e bootstrap. As seções 2 e 4 ganham colunas `*_corr` (estimativa corrigida pela matriz de confusão) como análise de sensibilidade; a validação metade/metade roda a cada análise e diz se a correção já compensa.
 
 Rodar local: `pip install -r analysis/requirements.txt && python analysis/analyze.py`. `RADAR_DATA` e `RADAR_HIST` apontam para outras pastas (testes).
 
