@@ -46,6 +46,12 @@ jobs:
         if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
         continue-on-error: true
         run: pip install -q pytrends==4.9.2 && python -u trends.py
+      - name: tiktok (Apify, needs APIFY_TOKEN secret)
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
+        continue-on-error: true
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python -u tiktok.py
       - name: commit
         if: always()
         run: |

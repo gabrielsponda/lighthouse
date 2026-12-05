@@ -1,480 +1,501 @@
 {
  "growth": [
   {
-   "theme": "horror",
+   "theme": "coop-trabalho",
    "games": 9,
-   "slope_day": 0.12543168008962952,
+   "slope_day": 0.12048771914004879,
    "ci90": [
-    -0.007353136612011934,
-    0.1601371175960949
+    0.006838010649327436,
+    0.15176454947790555
    ],
-   "vs_market": 0.10750093238882771,
-   "ccu": 22584.491071428572
-  },
-  {
-   "theme": "party-social",
-   "games": 13,
-   "slope_day": 0.08123839568954436,
-   "ci90": [
-    -0.02044404470285797,
-    0.11869344015260112
-   ],
-   "vs_market": 0.06330764798874255,
-   "ccu": 84571.54166666667
+   "vs_market": 0.10218003359533451,
+   "ccu": 33792.541666666664
   },
   {
    "theme": "obby",
-   "games": 11,
-   "slope_day": 0.06837776742621206,
+   "games": 17,
+   "slope_day": 0.0543656221242737,
    "ci90": [
-    0.002669305071845475,
-    0.1601371175960949
+    0.04890501124147295,
+    0.15176454947790555
    ],
-   "vs_market": 0.050447019725410255,
-   "ccu": 87161.17857142858
-  },
-  {
-   "theme": "steal-heist",
-   "games": 11,
-   "slope_day": 0.056855999370431606,
-   "ci90": [
-    0.029168913709911624,
-    0.07381410034801032
-   ],
-   "vs_market": 0.038925251669629804,
-   "ccu": 763481.0267857142
-  },
-  {
-   "theme": "tycoon",
-   "games": 11,
-   "slope_day": 0.05623065978179643,
-   "ci90": [
-    -0.05590783120350757,
-    0.0708299093822274
-   ],
-   "vs_market": 0.03829991208099463,
-   "ccu": 82279.4375
+   "vs_market": 0.03605793657955941,
+   "ccu": 135453.08711552888
   },
   {
    "theme": "pvp-luta",
-   "games": 31,
-   "slope_day": 0.04785926082874999,
+   "games": 65,
+   "slope_day": 0.0480971194086127,
    "ci90": [
-    0.008628309722134306,
-    0.0654508996353197
+    0.026123612728548073,
+    0.06444921835786363
    ],
-   "vs_market": 0.029928513127948194,
-   "ccu": 203615.49848579784
+   "vs_market": 0.02978943386389842,
+   "ccu": 485987.31091269845
   },
   {
-   "theme": "veiculos",
-   "games": 13,
-   "slope_day": 0.04757027799347627,
+   "theme": "steal-heist",
+   "games": 15,
+   "slope_day": 0.042932897084398486,
    "ci90": [
-    -0.0269548256074457,
-    0.080557494454205
+    0.02940677228977631,
+    0.07405195892787383
    ],
-   "vs_market": 0.02963953029267447,
-   "ccu": 80333.68055555556
+   "vs_market": 0.024625211539684205,
+   "ccu": 800395.4851190477
+  },
+  {
+   "theme": "tycoon",
+   "games": 12,
+   "slope_day": 0.04170969717996115,
+   "ci90": [
+    -0.012203725345523504,
+    0.06510852957853798
+   ],
+   "vs_market": 0.023402011635246866,
+   "ccu": 88985.85750000001
   },
   {
    "theme": "throw-launch",
-   "games": 11,
-   "slope_day": 0.04194436190601658,
+   "games": 14,
+   "slope_day": 0.03440505464730362,
    "ci90": [
-    -0.05196174185217452,
-    0.3132586252408708
+    -0.0380400393162275,
+    0.1071379504067802
    ],
-   "vs_market": 0.024013614205214782,
-   "ccu": 311192.8622956099
+   "vs_market": 0.016097369102589337,
+   "ccu": 322388.0969447327
   },
   {
-   "theme": "coop-trabalho",
-   "games": 4,
-   "slope_day": 0.03569492618668721,
+   "theme": "party-social",
+   "games": 19,
+   "slope_day": 0.029530525611239665,
    "ci90": [
-    -0.03554391604869115,
-    0.1854509359963773
+    -0.020285707731735946,
+    0.08226558919872291
    ],
-   "vs_market": 0.01776417848588541,
-   "ccu": 10200.645833333334
+   "vs_market": 0.011222840066525384,
+   "ccu": 106809.25362318842
   },
   {
    "theme": "sobrevivencia-dias",
-   "games": 19,
-   "slope_day": 0.03068334735635925,
+   "games": 42,
+   "slope_day": 0.02780491411018728,
    "ci90": [
-    -0.012227358815065889,
-    0.055607378780518094
+    0.01478850268910932,
+    0.0389850710224884
    ],
-   "vs_market": 0.012752599655557452,
-   "ccu": 301707.23214285716
+   "vs_market": 0.009497228565472998,
+   "ccu": 674254.8202838828
   },
   {
    "theme": "ragdoll-fisica",
-   "games": 24,
-   "slope_day": 0.02077646824501876,
+   "games": 28,
+   "slope_day": 0.027221988624555275,
    "ci90": [
-    -0.008044338291767377,
-    0.06864056541304966
+    -0.008792190476118612,
+    0.05921545863038598
    ],
-   "vs_market": 0.0028457205442169627,
-   "ccu": 267086.4111111111
+   "vs_market": 0.008914303079840993,
+   "ccu": 284235.1194444444
   },
   {
    "theme": "pesca",
    "games": 10,
-   "slope_day": 0.01785218318933789,
+   "slope_day": 0.018099309718417892,
    "ci90": [
-    -0.015230789164811962,
-    0.028972412921746106
+    -0.014992930584948449,
+    0.028433671392473155
    ],
-   "vs_market": -7.856451146390914e-05,
+   "vs_market": -0.00020837582629638918,
    "ccu": 186758.7708333333
   },
   {
-   "theme": "outros",
-   "games": 307,
-   "slope_day": 0.01622354338024267,
+   "theme": "veiculos",
+   "games": 27,
+   "slope_day": 0.01718253198730368,
    "ci90": [
-    0.01128580709278492,
-    0.023702377494463463
+    0.002113088405403599,
+    0.0483087820318536
    ],
-   "vs_market": -0.0017072043205591282,
-   "ccu": 3197844.1625497
+   "vs_market": -0.0011251535574106006,
+   "ccu": 477559.861474359
+  },
+  {
+   "theme": "horror",
+   "games": 20,
+   "slope_day": 0.016515942667427033,
+   "ci90": [
+    -0.004823841212021861,
+    0.1251611200715592
+   ],
+   "vs_market": -0.0017917428772872487,
+   "ccu": 177532.19370155036
+  },
+  {
+   "theme": "outros",
+   "games": 225,
+   "slope_day": 0.013860049267587791,
+   "ci90": [
+    0.008589407779078463,
+    0.02335617673566238
+   ],
+   "vs_market": -0.00444763627712649,
+   "ccu": 1746543.8070437317
   },
   {
    "theme": "roleplay-vida",
-   "games": 22,
-   "slope_day": 0.011604729573417233,
+   "games": 40,
+   "slope_day": 0.01125119162739862,
    "ci90": [
-    -0.020273397289648047,
-    0.03884672012915333
+    -0.012066445359959243,
+    0.033321902037129744
    ],
-   "vs_market": -0.006326018127384566,
-   "ccu": 445896.6458333333
+   "vs_market": -0.007056493917315661,
+   "ccu": 1196765.921474359
   },
   {
-   "theme": "kaiju-criaturas",
-   "games": 18,
-   "slope_day": 0.0020950832174692646,
+   "theme": "grow-evolve",
+   "games": 20,
+   "slope_day": 0.009654523712385111,
    "ci90": [
-    -0.026008222150237282,
-    0.033028595635655716
+    -0.06452499701992122,
+    0.0543656221242737
    ],
-   "vs_market": -0.015835664483332533,
-   "ccu": 126096.62134686548
+   "vs_market": -0.00865316183232917,
+   "ccu": 129038.4702747378
   },
   {
    "theme": "clean-restore",
    "games": 3,
-   "slope_day": 0.002074136171685193,
+   "slope_day": 0.0023119947515479774,
    "ci90": [
-    -0.12416372557829174,
-    0.14988315986939643
+    -0.1241504451722197,
+    0.1502650786154588
    ],
-   "vs_market": -0.015856611529116604,
+   "vs_market": -0.015995690793166303,
    "ccu": 30212.44166666667
   },
   {
-   "theme": "anime",
-   "games": 28,
-   "slope_day": -0.014849390202475738,
+   "theme": "kaiju-criaturas",
+   "games": 21,
+   "slope_day": -0.004823841212021861,
    "ci90": [
-    -0.028740117024050597,
-    0.026554598552868215
+    -0.03838509101092309,
+    0.024688622284151723
    ],
-   "vs_market": -0.03278013790327754,
-   "ccu": 394768.52637733886
-  },
-  {
-   "theme": "tower-defense",
-   "games": 12,
-   "slope_day": -0.01956360063882759,
-   "ci90": [
-    -0.05393711371524315,
-    0.03284979893949117
-   ],
-   "vs_market": -0.03749434833962939,
-   "ccu": 82016.32942464041
-  },
-  {
-   "theme": "rng-cartas",
-   "games": 15,
-   "slope_day": -0.02044404470285797,
-   "ci90": [
-    -0.059381936281184954,
-    0.008628309722134306
-   ],
-   "vs_market": -0.03837479240365977,
-   "ccu": 111316.98416666666
+   "vs_market": -0.023131526756736142,
+   "ccu": 144295.49634686546
   },
   {
    "theme": "loja-cozinha",
-   "games": 5,
-   "slope_day": -0.03211220585873184,
+   "games": 10,
+   "slope_day": -0.006263086212410095,
    "ci90": [
-    -0.17248168613268725,
-    0.04392582496166731
+    -0.031874347278867496,
+    0.03981703899568957
    ],
-   "vs_market": -0.05004295355953364,
-   "ccu": 53247.37500000001
+   "vs_market": -0.024570771757124375,
+   "ccu": 86839.0
+  },
+  {
+   "theme": "anime",
+   "games": 29,
+   "slope_day": -0.014992930584948449,
+   "ci90": [
+    -0.024918471596844426,
+    0.022073069802755172
+   ],
+   "vs_market": -0.03330061612966273,
+   "ccu": 396293.65511133603
+  },
+  {
+   "theme": "rng-cartas",
+   "games": 18,
+   "slope_day": -0.017639319158342198,
+   "ci90": [
+    -0.04240885242844612,
+    0.017885826286252328
+   ],
+   "vs_market": -0.03594700470305648,
+   "ccu": 118294.15083333333
+  },
+  {
+   "theme": "tower-defense",
+   "games": 15,
+   "slope_day": -0.02134839787486007,
+   "ci90": [
+    -0.05072379717530453,
+    0.032753567375467106
+   ],
+   "vs_market": -0.039656083419574356,
+   "ccu": 186346.49609130708
   },
   {
    "theme": "for-animals",
    "games": 7,
-   "slope_day": -0.03268906599633815,
+   "slope_day": -0.036990578328683923,
    "ci90": [
-    -0.06650496671217787,
-    0.23698525407948834
+    -0.06626710813231426,
+    0.23748296085151488
    ],
-   "vs_market": -0.05061981369713994,
-   "ccu": 234096.38962765958
-  },
-  {
-   "theme": "grow-evolve",
-   "games": 15,
-   "slope_day": -0.03544168857796858,
-   "ci90": [
-    -0.0796898796708519,
-    0.054130955096624654
-   ],
-   "vs_market": -0.05337243627877038,
-   "ccu": 112897.63410364147
+   "vs_market": -0.0552982638733982,
+   "ccu": 234072.51462765958
   }
  ],
  "leading": "sem séries externas ainda (YouTube por tema / Trends começam no modo extra)",
  "opportunity": [
   {
-   "theme": "horror",
-   "vs_market": 0.10750093238882771,
+   "theme": "coop-trabalho",
+   "vs_market": 0.10218003359533451,
    "games": 9,
-   "supply_1k": 7,
+   "supply_1k": 23,
    "new_14d": 0,
-   "top_earning": 0,
+   "top_earning": 2,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": 2.5625143449748027
+   "tiktok_views_7d": NaN,
+   "index": 3.4256686584549385
   },
   {
    "theme": "steal-heist",
-   "vs_market": 0.038925251669629804,
-   "games": 11,
-   "supply_1k": 12,
-   "new_14d": 0,
-   "top_earning": 3,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 1.3415087344739942
-  },
-  {
-   "theme": "obby",
-   "vs_market": 0.050447019725410255,
-   "games": 11,
-   "supply_1k": 8,
-   "new_14d": 0,
-   "top_earning": 0,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 1.0374119903255283
-  },
-  {
-   "theme": "tycoon",
-   "vs_market": 0.03829991208099463,
-   "games": 11,
-   "supply_1k": 12,
-   "new_14d": 0,
-   "top_earning": 2,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 0.9835798974958146
-  },
-  {
-   "theme": "throw-launch",
-   "vs_market": 0.024013614205214782,
-   "games": 11,
-   "supply_1k": 10,
-   "new_14d": 0,
-   "top_earning": 2,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 0.8395593749609482
-  },
-  {
-   "theme": "coop-trabalho",
-   "vs_market": 0.01776417848588541,
-   "games": 4,
-   "supply_1k": 5,
-   "new_14d": 0,
-   "top_earning": 0,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 0.7361270153671222
-  },
-  {
-   "theme": "party-social",
-   "vs_market": 0.06330764798874255,
-   "games": 13,
-   "supply_1k": 14,
-   "new_14d": 0,
-   "top_earning": 0,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 0.7308457741071215
-  },
-  {
-   "theme": "kaiju-criaturas",
-   "vs_market": -0.015835664483332533,
-   "games": 18,
-   "supply_1k": 12,
-   "new_14d": 0,
-   "top_earning": 8,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 0.6619792530226482
-  },
-  {
-   "theme": "clean-restore",
-   "vs_market": -0.015856611529116604,
-   "games": 3,
-   "supply_1k": 3,
-   "new_14d": 0,
-   "top_earning": 0,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 0.4121131962436275
-  },
-  {
-   "theme": "sobrevivencia-dias",
-   "vs_market": 0.012752599655557452,
-   "games": 19,
-   "supply_1k": 16,
+   "vs_market": 0.024625211539684205,
+   "games": 15,
+   "supply_1k": 22,
    "new_14d": 0,
    "top_earning": 5,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": 0.34653987419793486
+   "tiktok_views_7d": NaN,
+   "index": 1.6251790131047628
   },
   {
-   "theme": "veiculos",
-   "vs_market": 0.02963953029267447,
-   "games": 13,
-   "supply_1k": 16,
+   "theme": "tycoon",
+   "vs_market": 0.023402011635246866,
+   "games": 12,
+   "supply_1k": 18,
    "new_14d": 0,
    "top_earning": 2,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": 0.3435894225599878
+   "tiktok_views_7d": NaN,
+   "index": 1.078283716416577
   },
   {
    "theme": "pesca",
-   "vs_market": -7.856451146390914e-05,
+   "vs_market": -0.00020837582629638918,
    "games": 10,
    "supply_1k": 8,
    "new_14d": 0,
    "top_earning": 1,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": 0.19010356994273417
+   "tiktok_views_7d": NaN,
+   "index": 0.9796996716790816
   },
   {
-   "theme": "tower-defense",
-   "vs_market": -0.03749434833962939,
-   "games": 12,
-   "supply_1k": 8,
-   "new_14d": 0,
-   "top_earning": 4,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": 0.16321549390200352
-  },
-  {
-   "theme": "pvp-luta",
-   "vs_market": 0.029928513127948194,
-   "games": 31,
-   "supply_1k": 28,
-   "new_14d": 0,
-   "top_earning": 5,
-   "yt_views_7d": NaN,
-   "trends": NaN,
-   "index": -0.2676966694326066
-  },
-  {
-   "theme": "for-animals",
-   "vs_market": -0.05061981369713994,
-   "games": 7,
-   "supply_1k": 8,
+   "theme": "throw-launch",
+   "vs_market": 0.016097369102589337,
+   "games": 14,
+   "supply_1k": 16,
    "new_14d": 0,
    "top_earning": 2,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": -0.3343963159512691
+   "tiktok_views_7d": NaN,
+   "index": 0.8869088198341071
   },
   {
-   "theme": "loja-cozinha",
-   "vs_market": -0.05004295355953364,
-   "games": 5,
-   "supply_1k": 4,
+   "theme": "kaiju-criaturas",
+   "vs_market": -0.023131526756736142,
+   "games": 21,
+   "supply_1k": 19,
+   "new_14d": 0,
+   "top_earning": 8,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": 0.5625341046377622
+  },
+  {
+   "theme": "clean-restore",
+   "vs_market": -0.015995690793166303,
+   "games": 3,
+   "supply_1k": 5,
    "new_14d": 0,
    "top_earning": 0,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": -0.686360147184331
+   "tiktok_views_7d": NaN,
+   "index": 0.5514023380806529
   },
   {
-   "theme": "rng-cartas",
-   "vs_market": -0.03837479240365977,
+   "theme": "tower-defense",
+   "vs_market": -0.039656083419574356,
    "games": 15,
-   "supply_1k": 15,
+   "supply_1k": 14,
    "new_14d": 0,
-   "top_earning": 4,
+   "top_earning": 5,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": -0.8058056243944978
+   "tiktok_views_7d": NaN,
+   "index": 0.20155688495886226
   },
   {
-   "theme": "roleplay-vida",
-   "vs_market": -0.006326018127384566,
-   "games": 22,
-   "supply_1k": 20,
+   "theme": "for-animals",
+   "vs_market": -0.0552982638733982,
+   "games": 7,
+   "supply_1k": 9,
    "new_14d": 0,
-   "top_earning": 3,
+   "top_earning": 2,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": -0.8495945689838781
+   "tiktok_views_7d": NaN,
+   "index": 0.011318152832583861
   },
   {
-   "theme": "ragdoll-fisica",
-   "vs_market": 0.0028457205442169627,
-   "games": 24,
+   "theme": "pvp-luta",
+   "vs_market": 0.02978943386389842,
+   "games": 65,
+   "supply_1k": 79,
+   "new_14d": 0,
+   "top_earning": 17,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -0.06295608086945054
+  },
+  {
+   "theme": "horror",
+   "vs_market": -0.0017917428772872487,
+   "games": 20,
    "supply_1k": 24,
    "new_14d": 0,
    "top_earning": 3,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": -0.8811932787770786
+   "tiktok_views_7d": NaN,
+   "index": -0.09444758327271907
+  },
+  {
+   "theme": "obby",
+   "vs_market": 0.03605793657955941,
+   "games": 17,
+   "supply_1k": 36,
+   "new_14d": 0,
+   "top_earning": 0,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -0.0969549675137934
+  },
+  {
+   "theme": "sobrevivencia-dias",
+   "vs_market": 0.009497228565472998,
+   "games": 42,
+   "supply_1k": 47,
+   "new_14d": 0,
+   "top_earning": 9,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -0.26352065911614136
   },
   {
    "theme": "anime",
-   "vs_market": -0.03278013790327754,
-   "games": 28,
-   "supply_1k": 28,
+   "vs_market": -0.03330061612966273,
+   "games": 29,
+   "supply_1k": 32,
    "new_14d": 0,
    "top_earning": 10,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": -1.0488165729137562
+   "tiktok_views_7d": NaN,
+   "index": -0.5188458871064936
   },
   {
-   "theme": "grow-evolve",
-   "vs_market": -0.05337243627877038,
-   "games": 15,
-   "supply_1k": 15,
+   "theme": "loja-cozinha",
+   "vs_market": -0.024570771757124375,
+   "games": 10,
+   "supply_1k": 16,
    "new_14d": 0,
    "top_earning": 1,
    "yt_views_7d": NaN,
    "trends": NaN,
-   "index": -1.9233416861996782
+   "tiktok_views_7d": NaN,
+   "index": -0.5356089616662945
+  },
+  {
+   "theme": "party-social",
+   "vs_market": 0.011222840066525384,
+   "games": 19,
+   "supply_1k": 28,
+   "new_14d": 0,
+   "top_earning": 0,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -0.5510096547230235
+  },
+  {
+   "theme": "ragdoll-fisica",
+   "vs_market": 0.008914303079840993,
+   "games": 28,
+   "supply_1k": 41,
+   "new_14d": 0,
+   "top_earning": 3,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -0.5958410700454054
+  },
+  {
+   "theme": "grow-evolve",
+   "vs_market": -0.00865316183232917,
+   "games": 20,
+   "supply_1k": 27,
+   "new_14d": 0,
+   "top_earning": 2,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -0.6638142474758556
+  },
+  {
+   "theme": "rng-cartas",
+   "vs_market": -0.03594700470305648,
+   "games": 18,
+   "supply_1k": 22,
+   "new_14d": 0,
+   "top_earning": 4,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -0.7044600848391696
+  },
+  {
+   "theme": "veiculos",
+   "vs_market": -0.0011251535574106006,
+   "games": 27,
+   "supply_1k": 52,
+   "new_14d": 0,
+   "top_earning": 4,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -1.001338521447214
+  },
+  {
+   "theme": "roleplay-vida",
+   "vs_market": -0.007056493917315661,
+   "games": 40,
+   "supply_1k": 56,
+   "new_14d": 0,
+   "top_earning": 8,
+   "yt_views_7d": NaN,
+   "trends": NaN,
+   "tiktok_views_7d": NaN,
+   "index": -1.0385901984837582
   }
  ],
  "change_points": [
@@ -482,55 +503,43 @@
    "theme": "anime",
    "games": 26,
    "when": "2026-12-04 12:00",
-   "change_pct": -14.573951096720815
-  },
-  {
-   "theme": "loja-cozinha",
-   "games": 4,
-   "when": "2026-12-04 12:00",
-   "change_pct": -15.895821588048232
+   "change_pct": -14.335905098840945
   },
   {
    "theme": "rng-cartas",
-   "games": 12,
+   "games": 15,
    "when": "2026-12-04 12:00",
-   "change_pct": -21.745107964091144
-  },
-  {
-   "theme": "party-social",
-   "games": 12,
-   "when": "2026-12-04 06:00",
-   "change_pct": 14.05284267150066
+   "change_pct": -19.417774389357028
   },
   {
    "theme": "obby",
-   "games": 7,
-   "when": "2026-12-03 12:00",
-   "change_pct": 11.421379157883136
+   "games": 13,
+   "when": "2026-12-02 18:00",
+   "change_pct": 25.209171953005395
   },
   {
    "theme": "pvp-luta",
-   "games": 26,
+   "games": 58,
+   "when": "2026-12-02 06:00",
+   "change_pct": 8.174537357912733
+  },
+  {
+   "theme": "coop-trabalho",
+   "games": 8,
    "when": "2026-12-02 00:00",
-   "change_pct": 7.759560878053695
+   "change_pct": 22.086235709977622
   },
   {
    "theme": "grow-evolve",
-   "games": 10,
+   "games": 15,
    "when": "2026-12-01 06:00",
-   "change_pct": -16.42121979193306
-  },
-  {
-   "theme": "roleplay-vida",
-   "games": 21,
-   "when": "2026-12-01 06:00",
-   "change_pct": -10.66909661390497
+   "change_pct": -14.136787959762916
   },
   {
    "theme": "steal-heist",
-   "games": 10,
+   "games": 14,
    "when": "2026-12-01 06:00",
-   "change_pct": 14.187234396006849
+   "change_pct": 11.51748286046253
   }
  ]
 }

@@ -183,6 +183,9 @@ def external_series():
     for f in sorted(glob.glob(os.path.join(DATA, "youtube_themes", "*.json"))):
         d = jload(f, {}); day = pd.Timestamp(os.path.basename(f)[:10])
         for th, v in d.get("themes", {}).items(): series.setdefault(("youtube", th), {})[day] = v.get("views")
+    for f in sorted(glob.glob(os.path.join(DATA, "tiktok", "*.json"))):
+        d = jload(f, {}); day = pd.Timestamp(os.path.basename(f)[:10])
+        for th, v in d.get("themes", {}).items(): series.setdefault(("tiktok", th), {})[day] = v.get("views_7d")
     last = sorted(glob.glob(os.path.join(DATA, "trends", "*.json")))
     if last:  # the newest 3-month file already holds daily history
         d = jload(last[-1], {})
@@ -228,6 +231,7 @@ def opportunity(gr, ccu, ranks, tmap, reg, ext):
     earn = pd.Series([t for u in te for t in tmap.get(u, ["outros"])]).value_counts()
     yt = {th: s.iloc[-1] for (src, th), s in ext.items() if src == "youtube" and len(s)}
     tr = {th: s.iloc[-7:].mean() for (src, th), s in ext.items() if src == "trends" and len(s)}
+    tk = {th: s.iloc[-1] for (src, th), s in ext.items() if src == "tiktok" and len(s)}
     df = gr.set_index("theme")[["vs_market", "games"]].copy()
     df["supply_1k"] = sup.reindex(df.index).fillna(0)
     df["new_14d"] = new.reindex(df.index).fillna(0)
@@ -235,13 +239,15 @@ def opportunity(gr, ccu, ranks, tmap, reg, ext):
     df["supply_1k"], df["new_14d"] = df.supply_1k.astype(int), df.new_14d.astype(int)
     df["yt_views_7d"] = pd.Series(yt, dtype=float).reindex(df.index)
     df["trends"] = pd.Series(tr, dtype=float).reindex(df.index)
+    df["tiktok_views_7d"] = pd.Series(tk, dtype=float).reindex(df.index)
     z = lambda s: (s - s.mean()) / s.std() if s.notna().sum() > 2 and s.std() > 0 else s * 0
-    demand = z(df.vs_market).fillna(0) + z(np.log1p(df.yt_views_7d)).fillna(0) + z(df.trends).fillna(0)
+    demand = z(df.vs_market).fillna(0) + z(np.log1p(df.yt_views_7d)).fillna(0) + z(df.trends).fillna(0) + \
+        z(np.log1p(df.tiktok_views_7d)).fillna(0)
     supply = z(np.log1p(df.supply_1k)).fillna(0) + 0.5 * z(np.log1p(df.new_14d)).fillna(0)
     money = z(df.top_earning / df.games.clip(lower=1)).fillna(0)
     df["index"] = demand - supply + 0.5 * money
     df = df.drop(index="outros", errors="ignore").sort_values("index", ascending=False)
-    return df.reset_index(), "índice = demanda (crescimento vs mercado + YouTube + Trends, em z) − oferta (jogos 1K+ e novos 14d) + 0,5 × monetização"
+    return df.reset_index(), "índice = demanda (crescimento vs mercado + YouTube + TikTok + Trends, em z) − oferta (jogos 1K+ e novos 14d) + 0,5 × monetização"
 
 
 # ------------------------------------------------------------------ 5. change points

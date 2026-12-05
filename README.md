@@ -20,7 +20,8 @@ Todo dia o modo `extra` sorteia ~2.000 universe IDs recentes (os IDs são sequen
 - `data/groups/`: membros dos grupos donos dos jogos do topo e da coorte.
 - `data/icons/`: URLs dos ícones dos jogos prioritários, para classificar por imagem sob demanda na análise.
 - `data/rotrends/`: visitas, pico e ranking de receita do Rotrends (site de terceiros; robots.txt permite agentes genéricos com uso de referência) para até 60 jogos prioritários por dia, 1 requisição a cada 6 s. Se o layout do site mudar, `_probe.html` guarda uma página crua para ajustar o parser.
-- Fora: TikTok (API só para pesquisa acadêmica), Discord.
+- `data/tiktok/`: vídeos e views por tema via Apify (ator `igolaizola/tiktok-scraper`, ~US$0,20 por mil vídeos, ~US$4/mês no padrão). Precisa do secret `APIFY_TOKEN`; sem ele, pula.
+- Fora: Discord.
 
 ## Temas (`themes.py`)
 Classificação por palavras-chave com peso no nome (3), descrição (1) e gênero da Roblox (1). Sem IA. Edite `THEMES` para ajustar.
