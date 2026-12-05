@@ -9,7 +9,7 @@ on:
         description: "hourly, daily, both, or extra (cohort/groups/YouTube themes/trends only)"
         default: both
         type: choice
-        options: [both, hourly, daily, extra]
+        options: [both, hourly, daily, extra, tiktok]
 permissions:
   contents: write
 concurrency: collect-${{ github.ref }}
@@ -45,17 +45,17 @@ jobs:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: python -u collect.py youtube
       - name: cohort (new games from day 0)
-        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly' && inputs.mode != 'tiktok')
         continue-on-error: true
         run: python -u collect.py cohort
       - name: signals (icons, YouTube per theme, Rotrends, groups)
-        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly' && inputs.mode != 'tiktok')
         continue-on-error: true
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: python -u collect.py signals
       - name: trends (Google Trends, best effort)
-        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly' && inputs.mode != 'tiktok')
         continue-on-error: true
         run: pip install -q pytrends==4.9.2 && python -u trends.py
       - name: tiktok (Apify, needs APIFY_TOKEN secret)

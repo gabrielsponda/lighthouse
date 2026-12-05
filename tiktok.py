@@ -35,7 +35,13 @@ def main():
             time.sleep(15)
             run = call(f"/actor-runs/{run['id']}")["data"]
             if run["status"] in ("SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"): break
-        if run["status"] != "SUCCEEDED": raise RuntimeError(f"apify run {run['status']}")
+        if run["status"] != "SUCCEEDED":
+            log = ""
+            try:
+                req = urllib.request.Request(f"{api}/logs/{run['id']}?token={token}")
+                with urllib.request.urlopen(req, timeout=60) as r: log = r.read().decode("utf-8", "replace")[-2500:]
+            except Exception: pass
+            raise RuntimeError(f"apify run {run['status']}: {run.get('statusMessage')}\n{log}")
         items = call(f"/datasets/{run['defaultDatasetId']}/items?clean=true&format=json")
         cost = run.get("usageTotalUsd")
     except Exception as e:
