@@ -16,7 +16,7 @@ concurrency: collect-${{ github.ref }}
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 170
     env:
       STATS_EVERY_H: ${{ vars.STATS_EVERY_H || '1' }}     # repo variable: hourly visits every N hours
       COHORT_SAMPLE: ${{ vars.COHORT_SAMPLE || '2000' }}  # repo variable: random new universe IDs probed per day
@@ -33,9 +33,17 @@ jobs:
         id: daily
         if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'daily' || inputs.mode == 'both'))
         continue-on-error: true
+        run: python -u collect.py daily
+      - name: steam
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'daily' || inputs.mode == 'both'))
+        continue-on-error: true
+        run: python -u collect.py steam
+      - name: youtube
+        if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'daily' || inputs.mode == 'both'))
+        continue-on-error: true
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-        run: python -u collect.py daily
+        run: python -u collect.py youtube
       - name: extra (cohort, groups, YouTube per theme)
         if: (github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly')
         continue-on-error: true

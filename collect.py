@@ -7,7 +7,7 @@ UA = {"User-Agent": "roblox-radar/1.0", "Accept": "application/json"}
 NOW = datetime.now(timezone.utc)
 STAMP = NOW.strftime("%Y-%m-%dT%H%MZ")
 MODE = sys.argv[1] if len(sys.argv) > 1 else "hourly"
-DEADLINE = time.time() + (50 if MODE in ("daily", "extra") else 20) * 60  # stop calling APIs; save partial data
+DEADLINE = time.time() + {"daily": 50, "extra": 40, "steam": 25, "youtube": 15}.get(MODE, 20) * 60  # per step; save partial data
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 def get(url, tries=4):
@@ -382,6 +382,14 @@ def rotrends(day, cap=None):
 def main():
     mode = MODE
     day = NOW.strftime("%Y-%m-%d")
+    if mode == "steam":
+        save(f"steam/{day}.json", steam()); print("steam ok", flush=True); return
+    if mode == "youtube":
+        d = json.load(open(os.path.join(ROOT, "daily", f"{day}.json"))) if os.path.exists(os.path.join(ROOT, "daily", f"{day}.json")) else {}
+        trend = next((x for x in d.get("charts", {}).get("all-computer", []) if x["sortId"] == "top-trending"), {"games": []})
+        y = youtube([g["n"] for g in trend["games"] if g.get("n")])
+        if y: save(f"youtube/{day}.json", y)
+        return
     if mode == "extra":
         for name, fn in (("cohort", cohort), ("groups", groups), ("youtube_themes", youtube_themes), ("icons", icons), ("rotrends", rotrends)):
             try: fn(day)
@@ -419,17 +427,7 @@ def main():
             r = search(t); snap["search"][t] = r; time.sleep(8)
             ids.update(x["u"] for x in r[:40])
         save(f"daily/{day}.json", snap)  # save before the slow details step
-        try:
-            save(f"steam/{day}.json", steam()); print("steam ok", flush=True)
-        except Exception as e:
-            print(f"steam failed: {e}", file=sys.stderr)
-        try:
-            trend = next((x for x in snap["charts"].get("all-computer", []) if x["sortId"] == "top-trending"), {"games": []})
-            y = youtube([g["n"] for g in trend["games"] if g.get("n")])
-            if y: save(f"youtube/{day}.json", y)
-        except Exception as e:
-            print(f"youtube failed: {e}", file=sys.stderr)
-        snap["games"] = game_details(sorted(i for i in ids if i))
+        snap["games"] = game_details(sorted(i for i in ids if i), sleep=4)
         save(f"daily/{day}.json", snap)
         try:  # passes for the games that matter most: top-earning first, then trending and most played
             order = []
