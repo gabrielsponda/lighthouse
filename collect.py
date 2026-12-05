@@ -247,7 +247,8 @@ def cohort(day):
     import random
     top = max([int(u) for u in meta] + [int(u) for u in reg] + [0])
     n = int(os.environ.get("COHORT_SAMPLE") or 2000)
-    sample = sorted(random.sample(range(top - 400_000, top + 100_000), n)) if top else []
+    lo_id, hi_id = top - 400_000, top + 100_000
+    sample = sorted(random.sample(range(lo_id, hi_id), n)) if top else []
     found = raw_games(sample, sleep=2)
     recent = datetime.fromtimestamp(NOW.timestamp() - 3 * 86400, timezone.utc).isoformat()
     kept = 0
@@ -256,14 +257,19 @@ def cohort(day):
         if (g.get("created") or "") < recent or DEFAULT_NAME.search(nm) or u in reg: continue
         cr = g.get("creator") or {}
         reg[u] = {"first": day, "created": g.get("created"), "n": nm, "src": "sample", "genre": g.get("genre_l1"),
-                  "ctype": cr.get("type"), "cid": cr.get("id"), "desc": (g.get("description") or "")[:300]}
+                  "ctype": cr.get("type"), "cid": cr.get("id"), "desc": (g.get("description") or "")[:300],
+                  "v0": g.get("visits"), "max": g.get("maxPlayers"), "place": g.get("rootPlaceId"),
+                  "frac": n / (hi_id - lo_id)}  # sampling fraction of the ID range that day (for entry-rate estimates)
         kept += 1
     save("cohort/registry.json", reg)
     live_from = datetime.fromtimestamp(NOW.timestamp() - 45 * 86400, timezone.utc).isoformat()
     track = sorted((u for u, r in reg.items() if (r.get("created") or "") >= live_from), key=int)[:6000]
     stats = raw_games(track, sleep=2)
+    created_in_range = sorted((g.get("created") or "") for g in found.values() if g.get("created"))
     snap = {"at": NOW.isoformat(), "sample": {"n": n, "found": len(found), "kept": kept, "max_id": max(map(int, found), default=None),
-                                              "range": [sample[0], sample[-1]] if sample else None},
+                                              "range": [lo_id, hi_id] if sample else None, "frac": n / (hi_id - lo_id) if sample else None,
+                                              "created_min": created_in_range[0] if created_in_range else None,
+                                              "created_max": created_in_range[-1] if created_in_range else None},
             "stats": {u: [g.get("visits"), g.get("playing"), g.get("favoritedCount"), g.get("updated")] for u, g in stats.items()}}
     save(f"cohort/{day}.json", snap)
     print(f"cohort: sampled {n} ids, {len(found)} exist, {kept} new kept; registry {len(reg)}, tracked {len(stats)}", flush=True)

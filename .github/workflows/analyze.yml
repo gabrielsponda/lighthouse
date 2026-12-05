@@ -15,11 +15,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q -r analysis/requirements.txt
+      - name: labelling sample (no AI; only drawn once, labels are never overwritten)
+        run: python -u analysis/label_sample.py
       - run: python -u analysis/analyze.py --days 28
       - name: commit
         run: |
           git config user.name "radar-bot"
           git config user.email "radar-bot@users.noreply.github.com"
-          git add analysis/out
+          git add analysis/out analysis/history analysis/labels
           git diff --cached --quiet || git commit -m "analysis: $(date -u +%F)"
           for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
