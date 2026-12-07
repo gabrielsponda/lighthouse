@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Roblox Radar collector. Stdlib only. Writes raw-ish JSON snapshots under data/."""
-import json, os, re, sys, time, uuid, urllib.parse, urllib.request
+import glob, json, os, re, sys, time, uuid, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 UA = {"User-Agent": "roblox-radar/1.0", "Accept": "application/json"}
@@ -246,7 +246,7 @@ def cohort(day):
                       "ctype": m.get("creator_type")}
     import random
     top = max([int(u) for u in meta] + [int(u) for u in reg] + [0])
-    n = int(os.environ.get("COHORT_SAMPLE") or 2000)
+    n = int(os.environ.get("COHORT_SAMPLE") or 10000)
     lo_id, hi_id = top - 400_000, top + 100_000
     sample = sorted(random.sample(range(lo_id, hi_id), n)) if top else []
     found = raw_games(sample, sleep=2)
@@ -263,7 +263,16 @@ def cohort(day):
         kept += 1
     save("cohort/registry.json", reg)
     live_from = datetime.fromtimestamp(NOW.timestamp() - 45 * 86400, timezone.utc).isoformat()
-    track = sorted((u for u, r in reg.items() if (r.get("created") or "") >= live_from), key=int)[:6000]
+    # Track for 45 days: every game in its first 4 days (that is where "real launch" = 20+ visits is decided), then only
+    # games that reached 20+ visits. The old rule (lowest 6,000 IDs) stopped tracking every new game once the registry
+    # passed 6,000 (day 5). Newest first, so a cap drops the oldest, not the newest.
+    last_v = {}
+    for f in sorted(glob.glob(os.path.join(ROOT, "cohort", "20*.json")))[-3:]:
+        for u, v in json.load(open(f)).get("stats", {}).items(): last_v[u] = max(last_v.get(u, 0), v[0] or 0)
+    young = datetime.fromtimestamp(NOW.timestamp() - 4 * 86400, timezone.utc).isoformat()
+    live = [u for u, r in reg.items() if (r.get("created") or "") >= live_from
+            and ((r.get("created") or "") >= young or max(last_v.get(u, 0), r.get("v0") or 0) >= 20)]
+    track = sorted(live, key=int, reverse=True)[:int(os.environ.get("COHORT_TRACK_CAP") or 30000)]
     stats = raw_games(track, sleep=2)
     created_in_range = sorted((g.get("created") or "") for g in found.values() if g.get("created"))
     snap = {"at": NOW.isoformat(), "sample": {"n": n, "found": len(found), "kept": kept, "max_id": max(map(int, found), default=None),

@@ -16,7 +16,7 @@ Todo dia o modo `extra` sorteia ~2.000 universe IDs recentes (os IDs são sequen
 
 ## Sinais externos
 - `data/youtube_themes/`: Shorts dos últimos 7 dias por tema (contagem e views), consultas em `themes.py`.
-- `data/trends/`: Google Trends por tema, mundo e Brasil, 7 dias e 3 meses, normalizado pela âncora "roblox" (pytrends, não oficial; pode falhar por limite do Google).
+- `data/trends/`: Google Trends por tema, mundo e Brasil, 7 dias e 3 meses, uma consulta por tema (cada série vai de 0 a 100 em relação ao próprio pico: compare o tema com ele mesmo, não com outros). Antes de 2026-12-07 a âncora "roblox" ia junto e zerava os temas; esses arquivos são ignorados (pytrends, não oficial; pode falhar por limite do Google).
 - `data/groups/`: membros dos grupos donos dos jogos do topo e da coorte.
 - `data/icons/`: URLs dos ícones dos jogos prioritários, para classificar por imagem sob demanda na análise.
 - `data/rotrends/`: visitas, pico e ranking de receita do Rotrends (site de terceiros; robots.txt permite agentes genéricos com uso de referência) para até 60 jogos prioritários por dia, 1 requisição a cada 6 s. Se o layout do site mudar, `_probe.html` guarda uma página crua para ajustar o parser.
@@ -31,11 +31,11 @@ Estatística pura, sem IA. Roda toda segunda às 06h BRT (workflow `analyze`) e 
 
 0. **Calendário**: avisa férias e feriados no período (os números absolutos sobem para todos).
 1. **Fórmulas emergentes** (`formulas.py`): moldes de título (n-gramas) que aparecem bem mais em jogos criados nos últimos 30 dias do que antes, pesados pelos jogadores, e grupos de jogos novos por texto (TF-IDF + KMeans). Pega ondas que a lista de temas ainda não conhece.
-2. **Crescimento por tema** relativo ao mercado, com erro-padrão, FDR de Benjamini-Hochberg e encolhimento empírico-bayesiano (tema com poucos jogos é puxado para a média).
+2. **Crescimento por tema** relativo ao mercado, com erro-padrão, FDR de Benjamini-Hochberg e encolhimento empírico-bayesiano (τ² por DerSimonian-Laird; "outros" fica fora da média a priori).
 3. **Sucesso de jogos novos** na coorte aleatória: só "lançamentos reais" (nome e descrição próprios, 20+ visitas nos 3 primeiros dias); visitas por dia como diferença entre snapshots; Kaplan-Meier com entrada atrasada, P(sucesso em 14 dias) encolhida (beta-binomial) e Cox com confundidores (grupo, tamanho do grupo, criador com jogo anterior, updates na 1ª semana).
 4. **Oferta e monetização**: lançamentos por dia por tema estimados pela fração sorteada (precisa de 100+ lançamentos reais; antes disso usa jogos com 1K+ jogadores), jogadores por lançamento, eficiência de faturamento (Top Earning vs. tamanho) e preços de game passes.
 5. **Sinais antecedentes**: YouTube/TikTok (mediana das views do topo, TikTok só vídeos dos últimos 30 dias) e Google Trends vs. jogadores do tema; melhor lag com p-valor por permutação; Granger com teste ADF a partir de 20 dias.
-6. **Índice de oportunidade** = 1,5×P(sucesso) + crescimento + 0,5×sinais externos + demanda por unidade de oferta + 0,5×monetização (z-scores). Salvo em `analysis/history/index_<data>.csv`.
+6. **Índice de oportunidade** = 1,5×P(sucesso) + crescimento + 0,5×sinais externos + demanda por unidade de oferta (sem coorte suficiente: jogadores do jogo mediano com 1K+, não a soma, que premia monopólios) + 0,5×monetização (z-scores). Salvo em `analysis/history/index_<data>.csv`.
 7. **Backtest**: cada índice salvo é comparado com a taxa de sucesso real dos lançamentos dos 14 dias seguintes (Spearman). Primeiro teste possível ~44 dias após o primeiro índice.
 8. **Quebras estruturais** por tema em painel fixo, relativas ao mercado.
 9. **Qualidade da classificação** (`misclass.py`): precisão (PPV) e sensibilidade por tema contra `analysis/labels/sample.csv`, com os pesos do sorteio estratificado e bootstrap. As seções 2 e 4 ganham colunas `*_corr` (estimativa corrigida pela matriz de confusão) como análise de sensibilidade; a validação metade/metade roda a cada análise e diz se a correção já compensa.
@@ -46,4 +46,4 @@ Rodar local: `pip install -r analysis/requirements.txt && python analysis/analyz
 `python analysis/label_sample.py` sorteia 200 jogos estratificados por tema (metade charts, metade coorte) em `analysis/labels/sample.csv` com a coluna `label` vazia. Preencha com os temas verdadeiros separados por `;` (nomes de `themes.py` ou `outros`). O workflow cria o arquivo uma vez e nunca sobrescreve rótulos.
 
 ## Ajustes (variáveis do repositório)
-`STATS_EVERY_H` (padrão 1): visitas horárias a cada N horas. `COHORT_SAMPLE` (padrão 2000): IDs sorteados por dia. `ROTRENDS_CAP` (padrão 60): jogos consultados no Rotrends por dia.
+`STATS_EVERY_H` (padrão 1): visitas horárias a cada N horas. `COHORT_SAMPLE` (padrão 10000): IDs sorteados por dia (com 2.000, comparar temas levaria ~4 meses). `COHORT_TRACK_CAP` (padrão 30000): máximo de jogos da coorte acompanhados por dia; cada jogo é acompanhado nos 4 primeiros dias e, depois, só se passou de 20 visitas. `ROTRENDS_CAP` (padrão 60): jogos consultados no Rotrends por dia.
