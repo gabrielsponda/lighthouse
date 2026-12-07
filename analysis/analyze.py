@@ -139,7 +139,7 @@ def growth(ccu, tmap):
     if gs.empty: return None, "poucos jogos com série longa"
     lo, hi = gs.slope.quantile([0.05, 0.95])
     gs["sw"] = gs.slope.clip(lo, hi)  # winsorized: one exploding game should not define a theme
-    base = gs.sw.median()
+    base = gs.sw.mean()  # same estimator as the theme side (mean of winsorized slopes); median vs mean biased every theme down
     gs["themes"] = gs.u.map(lambda u: tmap.get(u, ["outros"]))
     e = gs.explode("themes")
     out = []
@@ -151,7 +151,7 @@ def growth(ccu, tmap):
     from scipy.stats import norm
     res["p"] = 2 * norm.sf(np.abs(res.vs_market / res.se))
     res["q_fdr"] = bh_fdr(res.p)
-    res["vs_market_shrunk"], _, tau2 = eb_normal(res.vs_market, res.se)
+    res["vs_market_shrunk"], _, tau2 = eb_normal(res.vs_market, res.se, use=res.theme != "outros")  # "outros" is not a theme
     res["vs_market_pct_day_shrunk"] = np.expm1(res.vs_market_shrunk) * 100
     res = res.sort_values("vs_market_shrunk", ascending=False)
     note = (f"{span_days:.1f} dias; mercado {math.expm1(base) * 100:+.1f}%/dia; "
@@ -275,7 +275,14 @@ def supply_section(s, ccu, tmap, days=14):
     demand = pd.Series([(t, v) for u, v in last.items() for t in tmap.get(u, ["outros"])], dtype=object)
     dem = pd.DataFrame(demand.tolist(), columns=["theme", "ccu"]).groupby("theme").ccu.sum() if len(demand) else pd.Series(dtype=float)
     sup1k = pd.Series([t for u, v in last.items() if v >= 1000 for t in tmap.get(u, ["outros"])]).value_counts()
+    # median players of a 1K+ game: the theme sum is dominated by one giant (Brookhaven, Steal a Brainrot) and says little
+    # about room for a newcomer
+    med1k = pd.DataFrame([(t, v) for u, v in last.items() if v >= 1000 for t in tmap.get(u, ["outros"])],
+                         columns=["theme", "ccu"]).groupby("theme").ccu.median()
+    top1 = pd.DataFrame([(t, v) for u, v in last.items() for t in tmap.get(u, ["outros"])], columns=["theme", "ccu"]) \
+        .groupby("theme").ccu.agg(lambda x: x.max() / x.sum() if x.sum() else np.nan)
     df = pd.DataFrame({"ccu_charts": dem, "games_1k": sup1k}).fillna(0)
+    df["median_ccu_1k"], df["top1_share"] = med1k.reindex(df.index), top1.reindex(df.index)
     if s is not None and len(s):
         r = s[s.real_launch & (s.created >= NOW - pd.Timedelta(days=days))].explode("themes")
         if len(r):
@@ -319,7 +326,7 @@ def monetization_section(ranks, ccu, tmap):
         rows.append({"theme": th, "games": len(g), "efficiency": g.resid.mean(),
                      "se": (g.resid.std(ddof=1) / math.sqrt(len(g))) if len(g) > 2 else d.resid.std()})
     res = pd.DataFrame(rows)
-    res["efficiency_shrunk"], _, tau2m = eb_normal(res.efficiency, res.se)
+    res["efficiency_shrunk"], _, tau2m = eb_normal(res.efficiency, res.se, use=res.theme != "outros")
     fs = sorted(glob.glob(os.path.join(DATA, "passes", "*.json")))
     if fs:
         pas = jload(fs[-1], {}).get("games", {})
@@ -365,7 +372,8 @@ def external_series():
             for th, v in d.get("themes", {}).items():
                 m = _median_top(v, since=since)
                 if m is not None: series.setdefault((src, th), {})[day] = m
-    last = sorted(glob.glob(os.path.join(DATA, "trends", "*.json")))
+    # files from before 2026-12-07 used the "roblox" anchor in every request, which rounded every theme to 0: skip them
+    last = [f for f in sorted(glob.glob(os.path.join(DATA, "trends", "*.json"))) if jload(f, {}).get("norm") == "per-query"]
     if last:
         d = jload(last[-1], {})
         for th, v in d.get("series", {}).get("world|today 3-m", {}).items():
@@ -418,10 +426,11 @@ def opportunity(gr, succ, sup, mon, ext):
     if sup is not None:
         # demand per unit of supply: per estimated launch/day when the cohort is big enough, else per 1K+ game in charts
         if "ccu_per_launch" in sup: df["demand_per_supply"] = sup.ccu_per_launch.reindex(df.index).astype(float)
-        else: df["demand_per_supply"] = (sup.ccu_charts / sup.games_1k.replace(0, np.nan)).reindex(df.index).astype(float)
+        else: df["demand_per_supply"] = sup.median_ccu_1k.where(sup.games_1k >= 5).reindex(df.index).astype(float)  # median of <5 games = noise
     if mon is not None: df["money"] = mon.set_index("theme").efficiency_shrunk.reindex(df.index)
     for src in ("youtube", "tiktok", "trends"):
-        vals = {th: (s.iloc[-1] if src != "trends" else s.iloc[-7:].mean()) for (sr, th), s in ext.items() if sr == src and len(s)}
+        vals = {th: (s.iloc[-1] if src != "trends" else (s.iloc[-7:].mean() / s.mean() if s.mean() > 0 else np.nan))
+                for (sr, th), s in ext.items() if sr == src and len(s)}  # Trends series are per-query (0-100): use momentum
         df[src] = pd.Series(vals, dtype=float).reindex(df.index)
     zs = lambda c: zscore(np.log1p(df[c].astype(float)) if c in ("youtube", "tiktok", "demand_per_supply") else df[c]).fillna(0) if c in df else 0
     # a source enters only if it separates 3+ themes (Trends anchored on "roblox" is 0 for most niche themes)
@@ -430,7 +439,7 @@ def opportunity(gr, succ, sup, mon, ext):
                    + zs("demand_per_supply") + 0.5 * zs("money"))
     df = df.drop(index="outros", errors="ignore").sort_values("index", ascending=False)
     return df.reset_index(), ("índice = 1,5×P(sucesso 14d) + crescimento encolhido + 0,5×média(YouTube, TikTok, Trends) "
-                              "+ demanda por unidade de oferta (log) + 0,5×monetização (tudo em z; fonte ausente = média). "
+                              "+ demanda por unidade de oferta (log; sem coorte suficiente = jogadores do jogo mediano com 1K+, não a soma, que premia monopólios) + 0,5×monetização (tudo em z; fonte ausente = média). "
                               "Usar a razão demanda/oferta em vez de 'menos oferta' evita premiar tema só por ser pequeno. "
                               "Pesos são hipótese até o backtest validar.")
 

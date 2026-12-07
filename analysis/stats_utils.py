@@ -14,15 +14,21 @@ def bh_fdr(p):
     return q.reindex(p.index)
 
 
-def eb_normal(theta, se):
+def eb_normal(theta, se, use=None):
     """Empirical-Bayes normal-normal shrinkage: pulls noisy estimates (big SE) toward the precision-weighted mean.
-    Returns (shrunk, prior_mean, tau2)."""
+    tau2 (between-group variance) by DerSimonian-Laird: the unweighted moment estimator is dragged to 0 when a few
+    groups have huge SEs. `use` (bool mask) picks the groups that define the prior (e.g. without the "outros" bucket);
+    every group is still shrunk toward it. Returns (shrunk, prior_mean, tau2)."""
     theta, se = np.asarray(theta, float), np.asarray(se, float)
     ok = np.isfinite(theta) & np.isfinite(se) & (se > 0)
-    if ok.sum() < 3: return theta, np.nan, np.nan
-    w = 1 / se[ok] ** 2
-    mu = (w * theta[ok]).sum() / w.sum()
-    tau2 = max(0.0, np.var(theta[ok], ddof=1) - np.mean(se[ok] ** 2))
+    fit = ok & (np.asarray(use, bool) if use is not None else True)
+    if fit.sum() < 3: return theta, np.nan, np.nan
+    w = 1 / se[fit] ** 2
+    mu_fe = (w * theta[fit]).sum() / w.sum()
+    q = (w * (theta[fit] - mu_fe) ** 2).sum()
+    tau2 = max(0.0, (q - (fit.sum() - 1)) / (w.sum() - (w ** 2).sum() / w.sum()))
+    wr = 1 / (se[fit] ** 2 + tau2)
+    mu = (wr * theta[fit]).sum() / wr.sum()
     b = np.where(ok, tau2 / (tau2 + se ** 2), np.nan)
     return np.where(ok, mu + b * (theta - mu), theta), mu, tau2
 
