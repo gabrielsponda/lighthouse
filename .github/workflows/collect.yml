@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 170
     env:
       STATS_EVERY_H: ${{ vars.STATS_EVERY_H || '1' }}     # repo variable: hourly visits every N hours
-      COHORT_SAMPLE: ${{ vars.COHORT_SAMPLE || '10000' }}  # repo variable: random new universe IDs probed per day
+      COHORT_SAMPLE: ${{ vars.COHORT_SAMPLE || '4000' }}  # repo variable: random new universe IDs probed per day
       ROTRENDS_CAP: ${{ vars.ROTRENDS_CAP || '60' }}      # repo variable: games looked up on Rotrends per day
     steps:
       - uses: actions/checkout@v4

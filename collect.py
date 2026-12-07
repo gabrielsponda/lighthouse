@@ -223,12 +223,16 @@ def youtube(trending_names):
 
 DEFAULT_NAME = re.compile(r"'s place\b|^untitled|^place\s*\d*$|^baseplate|^new game\b|^my game\b", re.I)
 
-def raw_games(ids, sleep=2):
-    out = {}
+def raw_games(ids, sleep=2, until=None, done=None):
+    """Games API in chunks of 50. `until` (epoch s) stops early; `done` (list) gets the number of ids actually asked."""
+    out, asked = {}, 0
     for k in range(0, len(ids), 50):
+        if until and time.time() > until: break
         j = get("https://games.roblox.com/v1/games?universeIds=" + ",".join(map(str, ids[k:k+50])), tries=3)
+        if j is not None: asked += len(ids[k:k+50])
         for g in (j or {}).get("data", []): out[str(g["id"])] = g
         time.sleep(sleep)
+    if done is not None: done.append(asked)
     return out
 
 def cohort(day):
@@ -244,12 +248,29 @@ def cohort(day):
         if u not in reg and (m.get("created") or "") >= cutoff:
             reg[u] = {"first": day, "created": m.get("created"), "n": m.get("n"), "src": "chart", "genre": m.get("genre"),
                       "ctype": m.get("creator_type")}
+    live_from = datetime.fromtimestamp(NOW.timestamp() - 45 * 86400, timezone.utc).isoformat()
+    # Track for 45 days: every game in its first 4 days (that is where "real launch" = 20+ visits is decided), then only
+    # games that reached 20+ visits. The old rule (lowest 6,000 IDs) stopped tracking every new game once the registry
+    # passed 6,000 (day 5). Newest first, so a cap drops the oldest, not the newest.
+    last_v = {}
+    for f in sorted(glob.glob(os.path.join(ROOT, "cohort", "20*.json")))[-3:]:
+        for u, v in json.load(open(f)).get("stats", {}).items(): last_v[u] = max(last_v.get(u, 0), v[0] or 0)
+    young = datetime.fromtimestamp(NOW.timestamp() - 4 * 86400, timezone.utc).isoformat()
+    live = [u for u, r in reg.items() if (r.get("created") or "") >= live_from
+            and ((r.get("created") or "") >= young or max(last_v.get(u, 0), r.get("v0") or 0) >= 20)]
+    track = sorted(live, key=int, reverse=True)[:int(os.environ.get("COHORT_TRACK_CAP") or 30000)]
+    # Tracking first and with most of the time budget: the games API answers 429 under load (2026-12-07: 10,000 sampled
+    # IDs ate the whole step and 0 games were tracked). Sampling gets what is left.
+    t0 = time.time()
+    stats = raw_games(track, sleep=2, until=t0 + 0.6 * (DEADLINE - t0))
     import random
     top = max([int(u) for u in meta] + [int(u) for u in reg] + [0])
-    n = int(os.environ.get("COHORT_SAMPLE") or 10000)
+    n = int(os.environ.get("COHORT_SAMPLE") or 4000)
     lo_id, hi_id = top - 400_000, top + 100_000
-    sample = sorted(random.sample(range(lo_id, hi_id), n)) if top else []
-    found = raw_games(sample, sleep=2)
+    sample = random.sample(range(lo_id, hi_id), n) if top else []  # random order: a run cut short is still a random sample
+    done = []
+    found = raw_games(sample, sleep=2, until=DEADLINE - 60, done=done)
+    n = done[0] if done else 0  # ids actually probed (sets the sampling fraction)
     recent = datetime.fromtimestamp(NOW.timestamp() - 3 * 86400, timezone.utc).isoformat()
     kept = 0
     for u, g in found.items():
@@ -262,18 +283,6 @@ def cohort(day):
                   "frac": n / (hi_id - lo_id)}  # sampling fraction of the ID range that day (for entry-rate estimates)
         kept += 1
     save("cohort/registry.json", reg)
-    live_from = datetime.fromtimestamp(NOW.timestamp() - 45 * 86400, timezone.utc).isoformat()
-    # Track for 45 days: every game in its first 4 days (that is where "real launch" = 20+ visits is decided), then only
-    # games that reached 20+ visits. The old rule (lowest 6,000 IDs) stopped tracking every new game once the registry
-    # passed 6,000 (day 5). Newest first, so a cap drops the oldest, not the newest.
-    last_v = {}
-    for f in sorted(glob.glob(os.path.join(ROOT, "cohort", "20*.json")))[-3:]:
-        for u, v in json.load(open(f)).get("stats", {}).items(): last_v[u] = max(last_v.get(u, 0), v[0] or 0)
-    young = datetime.fromtimestamp(NOW.timestamp() - 4 * 86400, timezone.utc).isoformat()
-    live = [u for u, r in reg.items() if (r.get("created") or "") >= live_from
-            and ((r.get("created") or "") >= young or max(last_v.get(u, 0), r.get("v0") or 0) >= 20)]
-    track = sorted(live, key=int, reverse=True)[:int(os.environ.get("COHORT_TRACK_CAP") or 30000)]
-    stats = raw_games(track, sleep=2)
     created_in_range = sorted((g.get("created") or "") for g in found.values() if g.get("created"))
     snap = {"at": NOW.isoformat(), "sample": {"n": n, "found": len(found), "kept": kept, "max_id": max(map(int, found), default=None),
                                               "range": [lo_id, hi_id] if sample else None, "frac": n / (hi_id - lo_id) if sample else None,
