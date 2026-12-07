@@ -12,11 +12,14 @@ on:
         options: [both, hourly, daily, extra, tiktok]
 permissions:
   contents: write
-concurrency: collect-${{ github.ref }}
+# Hourly and long (daily/extra) runs in separate groups: the daily run takes ~3 h and used to cancel the hourly runs
+# queued behind it (2026-12-07: 07:19 and 08:19 lost). The commit step rebases, so parallel runs are safe.
+concurrency:
+  group: collect-${{ github.ref }}-${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'hourly') || (github.event_name == 'schedule' && github.event.schedule != '41 6 * * *')) && 'hourly' || 'long' }}
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 170
+    timeout-minutes: 240  # daily hit 170 on 2026-12-07 (Trends now 1 query per theme); public repo = free minutes
     env:
       STATS_EVERY_H: ${{ vars.STATS_EVERY_H || '1' }}     # repo variable: hourly visits every N hours
       COHORT_SAMPLE: ${{ vars.COHORT_SAMPLE || '4000' }}  # repo variable: random new universe IDs probed per day
