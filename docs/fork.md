@@ -40,4 +40,4 @@ Fork de repo público é público. Minutos de Actions são grátis em repo públ
 
 ## 5. Manter-se atualizado
 
-Para puxar melhorias do original: `git remote add upstream https://github.com/gabrielsponda/lighthouse.git`, depois `git fetch upstream && git merge upstream/main`. Conflitos em `data/` são normais (os dois lados commitam dados); prefira manter os seus.
+Seu fork é **independente**: trabalhe nele e não abra PR para o repositório original (ao abrir um PR no GitHub, troque o *base repository* para o seu fork). Para só **puxar** melhorias do original (leitura): `git remote add upstream https://github.com/gabrielsponda/lighthouse.git`, depois `git fetch upstream && git merge upstream/main`. Conflitos em `data/` são normais (os dois lados commitam dados); prefira manter os seus. Nunca faça `git push upstream`.
