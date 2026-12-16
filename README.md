@@ -48,3 +48,6 @@ Rodar local: `pip install -r analysis/requirements.txt && python analysis/analyz
 
 ## Ajustes (variáveis do repositório)
 `STATS_EVERY_H` (padrão 1): visitas horárias a cada N horas. `COHORT_SAMPLE` (padrão 4000): IDs sorteados por dia; a API da Roblox responde 429 acima disso (10.000 estourou o tempo do passo em 2026-12-07). Antes de sortear, o coletor acha a fronteira real de IDs (sondas a +100 mil × 2^k e busca binária; o Roblox às vezes pula milhões de IDs) e sorteia nas últimas ~24 h de IDs; IDs sem jogo (criação no ano 0001) não contam como encontrados. O acompanhamento dos jogos já registrados roda primeiro, com 60% do tempo, e o sorteio usa o resto; se for cortado, a fração amostral usa os IDs realmente consultados. `COHORT_TRACK_CAP` (padrão 30000): máximo de jogos da coorte acompanhados por dia; cada jogo é acompanhado nos 4 primeiros dias e, depois, só se passou de 20 visitas. `ROTRENDS_CAP` (padrão 60): jogos consultados no Rotrends por dia.
+
+## Para quem fez fork
+Veja [`docs/fork.md`](docs/fork.md) (como ligar a coleta no seu fork), [`docs/analises.md`](docs/analises.md) (procedimentos de análise) e [`CLAUDE.md`](CLAUDE.md) (guia que o Claude Code lê ao abrir o repo).
