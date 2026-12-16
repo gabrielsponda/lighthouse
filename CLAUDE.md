@@ -1,6 +1,6 @@
 # CLAUDE.md: guia do projeto para o Claude
 
-Responda em **português**. O usuário provavelmente clonou um **fork** deste repositório. Se ele pedir "me fale o que você faz hoje" (ou algo parecido), explique o projeto com base neste arquivo e em `README.md`, mostre o estado dos dados (`ls data/hourly | tail`, último `analysis/out/*.md`) e diga o que ele precisa configurar no fork dele (veja `docs/fork.md`). Você pode alterar o fork dele livremente (código, temas, workflows).
+Responda em **português**. Este arquivo serve tanto para o dono do repositório original quanto para quem clonou um **fork** (veja a regra 0). Se ele pedir "me fale o que você faz hoje" (ou algo parecido), explique o projeto com base neste arquivo e em `README.md`, mostre o estado dos dados (`ls data/hourly | tail`, último `analysis/out/*.md`) e diga o que ele precisa configurar no fork dele (veja `docs/fork.md`). Você pode alterar o fork dele livremente (código, temas, workflows).
 
 **Trabalhe só no fork do usuário.** Nunca abra PR, issue, comentário ou push para o repositório original `gabrielsponda/lighthouse` (upstream). Antes de qualquer push ou PR, confira `git remote -v`: `origin` deve ser o fork do usuário. Se usar PR, crie no próprio fork (base = fork do usuário, não o upstream: o GitHub sugere o upstream por padrão em forks). Commitar direto na `main` do fork também é aceitável se o usuário preferir. (Exceção: se `origin` for o próprio `gabrielsponda/lighthouse`, você está no repo original com o dono; aí o fluxo normal é branch + PR nele.)
 
@@ -10,7 +10,9 @@ Responda em **português**. O usuário provavelmente clonou um **fork** deste re
 
 ## Regras do projeto
 
-0. **Não mexa no upstream** (`gabrielsponda/lighthouse`): nada de PR, push, issue ou comentário lá; todo trabalho fica no fork.
+0. **Quem é o usuário (veja `git remote get-url origin`):**
+   - `origin` = `gabrielsponda/lighthouse`: é o dono no repo original. Trabalhe normalmente com branch + PR nele.
+   - `origin` = qualquer outro (um fork): nunca faça push, PR, issue ou comentário em `gabrielsponda/lighthouse`; todo trabalho fica no fork.
 1. **Nunca rode análise com IA automaticamente** (nem agendada, nem como passo de workflow). Isso inclui interpretar relatórios, rotular jogos, classificar ícones. Só faça quando o usuário pedir explicitamente naquela conversa. Pode sugerir, nunca agendar.
 2. **O repositório é público.** Nunca grave token, PAT, chave de API, e-mail ou dado de conta em arquivo, commit, issue ou PR. Segredos ficam em *Settings → Secrets and variables → Actions*.
 3. Coletores devem ser robustos: cada passo tem `continue-on-error`, salva o parcial antes de etapas lentas e respeita limites de taxa (a API de jogos da Roblox responde 429 sob carga).
