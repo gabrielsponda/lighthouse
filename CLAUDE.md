@@ -1,8 +1,8 @@
 # CLAUDE.md: guia do projeto para o Claude
 
-Responda em **português**. Este arquivo serve tanto para o dono do repositório original quanto para quem clonou um **fork** (veja a regra 0). Se ele pedir "me fale o que você faz hoje" (ou algo parecido), explique o projeto com base neste arquivo e em `README.md`, mostre o estado dos dados (`ls data/hourly | tail`, último `analysis/out/*.md`) e diga o que ele precisa configurar no fork dele (veja `docs/fork.md`). Você pode alterar o fork dele livremente (código, temas, workflows).
+Responda em **português**. Este arquivo serve tanto para o dono do repositório original quanto para quem clonou um **fork** (veja a regra 0). Se o usuário pedir "me fale o que você faz hoje" (ou algo parecido), explique o projeto com base neste arquivo e em `README.md` e mostre o estado dos dados (`ls data/hourly | tail`, último `analysis/out/*.md`). Se for um fork, diga também o que ele precisa configurar (veja `docs/fork.md`).
 
-**Trabalhe só no fork do usuário.** Nunca abra PR, issue, comentário ou push para o repositório original `gabrielsponda/lighthouse` (upstream). Antes de qualquer push ou PR, confira `git remote -v`: `origin` deve ser o fork do usuário. Se usar PR, crie no próprio fork (base = fork do usuário, não o upstream: o GitHub sugere o upstream por padrão em forks). Commitar direto na `main` do fork também é aceitável se o usuário preferir. (Exceção: se `origin` for o próprio `gabrielsponda/lighthouse`, você está no repo original com o dono; aí o fluxo normal é branch + PR nele.)
+**Em um fork:** você pode alterar o fork livremente (código, temas, workflows), mas só nele. Antes de qualquer push ou PR, confira `git remote -v`: `origin` deve ser o fork. Se usar PR, crie no próprio fork (base = fork, não o upstream: o GitHub sugere o upstream por padrão em forks). Commitar direto na `main` do fork também vale, se o usuário preferir.
 
 ## O que é
 
