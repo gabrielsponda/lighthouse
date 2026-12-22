@@ -32,7 +32,7 @@ REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO); sys.path.insert(0, HERE)
 from themes import THEMES, themes_of  # noqa: E402
 import misclass  # noqa: E402
-from stats_utils import bh_fdr, eb_beta, eb_normal, km_truncated, perm_max_lag_corr, zscore  # noqa: E402
+from stats_utils import bh_fdr, eb_beta, eb_normal, km_truncated, perm_max_lag_corr, rates_differ, zscore  # noqa: E402
 import formulas  # noqa: E402
 
 DATA = os.environ.get("RADAR_DATA") or os.path.join(REPO, "data")
@@ -185,6 +185,7 @@ def cohort_games(reg, panel, tmap, success_vpd, min_launch_visits=20):
     p["visits"] = p.visits.fillna(0)
     prev_v, prev_a = p.groupby("u").visits.shift(), p.groupby("u").age.shift()
     p["vpd"] = np.where(prev_v.notna(), (p.visits - prev_v) / (p.age - prev_a).clip(lower=0.25), p.visits / p.age.clip(lower=0.25))
+    last_day = panel.day.max()
     groups = latest_groups()
     meta = jload(os.path.join(DATA, "games_meta.json"), {})
     creator_games = {}
@@ -208,7 +209,8 @@ def cohort_games(reg, panel, tmap, success_vpd, min_launch_visits=20):
                "entry": entry, "group": r.get("ctype") == "Group",
                "group_members": math.log1p(groups.get(r.get("cid"), 0) or 0) if r.get("ctype") == "Group" else 0.0,
                "creator_prior": int(any(c == c and c < created[u] for c in creator_games.get(r.get("cid"), []))),
-               "updates_w1": g[g.age <= 7].updated.nunique(), "follow": g.age.max()}
+               "updates_w1": g[g.age <= 7].updated.nunique(), "follow": g.age.max(),
+               "launch_window_closed": created[u] <= last_day - pd.Timedelta(days=3.5)}
         for name, thr in (("s", success_vpd), ("big", success_vpd * 10)):
             hit = g[g.vpd >= thr]
             row[f"t_{name}"], row[f"e_{name}"] = (hit.age.min(), 1) if len(hit) else (g.age.max(), 0)
@@ -221,11 +223,13 @@ def cohort_games(reg, panel, tmap, success_vpd, min_launch_visits=20):
 
 def success_section(s, success_vpd, horizons=(7, 14, 30)):
     if s.empty: return None, "coorte ainda sem dados"
-    real = s[s.real_launch & ~s.prevalent_s]
+    # Only launches whose 3.5-day window is over: a younger game is a "real launch" only if it already got its 20 visits,
+    # so the newest days contained just the fast growers and inflated the success rate (8.6% vs. 7.0% on 2026-12-21).
+    real = s[s.real_launch & ~s.prevalent_s & s.launch_window_closed]
     note = (f"{len(s)} jogos na coorte; {len(real)} lançamentos reais (amostra aleatória, nome e descrição próprios, "
-            f"20+ visitas nos 3 primeiros dias); sucesso = {success_vpd:,} visitas/dia (grande = {success_vpd * 10:,}); "
-            "Kaplan-Meier com entrada atrasada; P14 = beta-binomial empírica só com lançamentos acompanhados 14 dias "
-            "(n14); tema com menos de 10 maduros usa o Kaplan-Meier (P14_src)")
+            f"20+ visitas nos 3 primeiros dias, criados há 3,5+ dias); sucesso = {success_vpd:,} visitas/dia (grande = {success_vpd * 10:,}); "
+            "Kaplan-Meier com entrada atrasada (vazio = menos de 5 jogos em observação quando houve um sucesso); "
+            "P14 = beta-binomial empírica só com lançamentos acompanhados 14 dias (n14): tema com poucos maduros fica perto da média geral")
     if len(real) < 30: return {"n": len(real)}, note + f" — poucos lançamentos reais ainda ({len(real)})"
     e = real.explode("themes")
     rows = []
@@ -243,15 +247,18 @@ def success_section(s, success_vpd, horizons=(7, 14, 30)):
         r["k14"], r["n14"] = int((mature & g.e_s.astype(bool) & (g.t_s <= h)).sum()), int(mature.sum())
         rows.append(r)
     km = pd.DataFrame(rows)
+    p_diff = np.nan
     if len(km):
         mask = km.theme != "TODOS"
         shr, a, b = eb_beta(km.loc[mask, "k14"], km.loc[mask, "n14"])
-        km.loc[mask, "P14_shrunk"] = shr
-        km["P14_src"] = "maduros"
-        few = mask & (km.n14 < 10)  # too few mature launches: Kaplan-Meier (uses the censored ones) instead
-        km.loc[few, "P14_shrunk"], km.loc[few, "P14_src"] = km.loc[few, "P_s@14d"], "kaplan-meier"
+        # A theme with few mature launches is pulled to the overall rate. It used the raw Kaplan-Meier before, which is
+        # noise with <10 games and is not on the same (shrunk) scale as the other themes.
+        prior = a / (a + b) if a == a else np.nan
+        km.loc[mask, "P14_shrunk"] = np.where(np.isnan(shr), prior, shr)
+        th_ = mask & (km.theme != "outros")
+        p_diff = rates_differ(km.loc[th_, "k14"], km.loc[th_, "n14"])
         km = km.sort_values("P14_shrunk", ascending=False, na_position="last")
-    out = {"km": km, "n": len(real), "events": int(real.e_s.sum())}
+    out = {"km": km, "n": len(real), "events": int(real.e_s.sum()), "p_themes_differ": p_diff}
     try:
         from statsmodels.duration.hazard_regression import PHReg
         top = [t for t, g in e.groupby("themes") if g.e_s.sum() >= 5 and t != "outros"]
@@ -564,15 +571,20 @@ def opportunity(gr, succ, sup, mon, ext, rho_t=None, min_games=10):
         vals = {th: (s.iloc[-1] if src != "trends" else (s.iloc[-7:].mean() / s.mean() if s.mean() > 0 else np.nan))
                 for (sr, th), s in ext.items() if sr == src and len(s)}  # Trends series are per-query (0-100): use momentum
         df[src] = pd.Series(vals, dtype=float).reindex(df.index)
+    # A z-score stretches any difference to full size, even 4.4% vs. 4.9% after shrinkage: success enters only when the
+    # themes' rates differ beyond binomial noise (same p < 0.05 rule as growth)
+    p_diff = (succ or {}).get("p_themes_differ", np.nan)
+    w_success = 1.5 if p_diff < 0.05 else 0.0
     zs = lambda c: zscore(np.log1p(df[c].astype(float)) if c in ("youtube", "tiktok", "demand_per_supply") else df[c]).fillna(0) if c in df else 0
     # a source enters only if it separates 3+ themes (Trends anchored on "roblox" is 0 for most niche themes)
     ext_z = [zs(c) for c in ("youtube", "tiktok", "trends") if c in df and (df[c].fillna(0) > 0).sum() > 2]
-    df["index"] = (1.5 * zs("p_success14") + w_growth * zs("vs_market_shrunk") + (0.5 * sum(ext_z) / len(ext_z) if ext_z else 0)
+    df["index"] = (w_success * zs("p_success14") + w_growth * zs("vs_market_shrunk") + (0.5 * sum(ext_z) / len(ext_z) if ext_z else 0)
                    + zs("demand_per_supply") + 0.5 * zs("money"))
     df = df.drop(index="outros", errors="ignore").sort_values("index", ascending=False)
     rt = "n/d" if rho_t is None else f"{rho_t[0]:.2f}, p = {rho_t[1]:.2f}"
-    return df.reset_index(), (f"temas com {min_games}+ jogos; peso do crescimento = {w_growth:g} (ρ entre metades = {rt}; entra só com ρ ≥ 0,3 e p < 0,05). "
-                              "índice = 1,5×P(sucesso 14d) + peso×crescimento encolhido + 0,5×média(YouTube, TikTok, Trends) "
+    return df.reset_index(), (f"temas com {min_games}+ jogos; peso do crescimento = {w_growth:g} (ρ entre metades = {rt}; entra só com ρ ≥ 0,3 e p < 0,05); "
+                              f"peso do sucesso = {w_success:g} (p da diferença entre temas = {p_diff:.2f}; entra só com p < 0,05). "
+                              "índice = peso×P(sucesso 14d) + peso×crescimento encolhido + 0,5×média(YouTube, TikTok, Trends) "
                               "+ demanda por unidade de oferta (log; sem coorte suficiente = jogadores do jogo mediano com 1K+, não a soma, que premia monopólios) + 0,5×monetização (tudo em z; fonte ausente = média). "
                               "Usar a razão demanda/oferta em vez de 'menos oferta' evita premiar tema só por ser pequeno. "
                               "Pesos são hipótese até o backtest validar.")
@@ -734,7 +746,7 @@ def main():
     sv, note = success_section(sg, a.success_vpd)
     md += ["\n## 3. Sucesso de jogos novos (coorte aleatória)\n", f"_{note}_\n\n"]
     if sv and "km" in sv:
-        md += [f"Eventos de sucesso: {sv['events']}\n\n", fmt(sv["km"], ["theme", "launches", "P14_shrunk", "P14_src", "k14", "n14", "P_s@7d", "P_s@14d", "P_s@30d", "P_big@30d"])]
+        md += [f"Eventos de sucesso: {sv['events']}\n\n", fmt(sv["km"], ["theme", "launches", "P14_shrunk", "k14", "n14", "P_s@7d", "P_s@14d", "P_s@30d", "P_big@30d"])]
         if "cox" in sv: md += ["\nCox (chegar ao sucesso), com confundidores:\n\n", fmt(sv["cox"])]
         elif "cox_err" in sv: md += [f"\n_Cox não ajustado: {sv['cox_err']}_\n"]
         out["success"] = {"km": sv["km"].to_dict("records"), "events": sv["events"]}

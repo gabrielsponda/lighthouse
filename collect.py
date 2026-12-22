@@ -283,14 +283,18 @@ def cohort(day):
     live_from = datetime.fromtimestamp(NOW.timestamp() - 45 * 86400, timezone.utc).isoformat()
     # Track for 45 days: every game in its first 4 days (that is where "real launch" = 20+ visits is decided), then only
     # games that reached 20+ visits. The old rule (lowest 6,000 IDs) stopped tracking every new game once the registry
-    # passed 6,000 (day 5). Newest first, so a cap drops the oldest, not the newest.
+    # passed 6,000 (day 5). Visits are the highest value ever seen (45 days of files), not the last 3 files: a game left
+    # unread for 3 days used to lose its eligibility for good (183 games lost from 2026-12-16 to 19).
     last_v = {}
-    for f in sorted(glob.glob(os.path.join(ROOT, "cohort", "20*.json")))[-3:]:
+    for f in sorted(glob.glob(os.path.join(ROOT, "cohort", "20*.json")))[-46:]:
         for u, v in json.load(open(f)).get("stats", {}).items(): last_v[u] = max(last_v.get(u, 0), v[0] or 0)
     young = datetime.fromtimestamp(NOW.timestamp() - 4 * 86400, timezone.utc).isoformat()
+    has_players = lambda u: max(last_v.get(u, 0), reg[u].get("v0") or 0) >= 20
     live = [u for u, r in reg.items() if (r.get("created") or "") >= live_from
-            and ((r.get("created") or "") >= young or max(last_v.get(u, 0), r.get("v0") or 0) >= 20)]
-    track = sorted(live, key=int, reverse=True)[:int(os.environ.get("COHORT_TRACK_CAP") or 30000)]
+            and ((r.get("created") or "") >= young or has_players(u))]
+    # Games with 20+ visits first, then the rest newest first: the time budget reads ~10,000 games a run and the list
+    # reached 13,000, so whatever is last goes unread. Mostly-empty new games must not push out the ones being followed.
+    track = sorted(live, key=lambda u: (has_players(u), int(u)), reverse=True)[:int(os.environ.get("COHORT_TRACK_CAP") or 30000)]
     # Tracking first and with most of the time budget: the games API answers 429 under load (2026-12-07: 10,000 sampled
     # IDs ate the whole step and 0 games were tracked). Sampling gets what is left.
     t0 = time.time()

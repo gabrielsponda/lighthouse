@@ -26,7 +26,7 @@ Dois níveis:
 ### 3. Sobrevivência de jogos novos (seção 3)
 - Só a **coorte aleatória** (sem viés de sobrevivência) e só "lançamentos reais": nome e descrição próprios, 20+ visitas nos 3 primeiros dias.
 - Sucesso = 2.000 visitas/dia (grande = 20.000), visitas/dia como diferença entre snapshots.
-- Taxa global com IC (Wilson ou bootstrap). Kaplan-Meier com entrada atrasada em 7/14/30 dias. P(sucesso em 14 dias) por tema com encolhimento beta-binomial, usando **só jogos acompanhados 14 dias completos** (tema com < 10 usa o KM). Cox com confundidores: jogo de grupo, tamanho do grupo, criador com jogo anterior, updates na 1ª semana.
+- Taxa global com IC (Wilson ou bootstrap). Kaplan-Meier com entrada atrasada em 7/14/30 dias. P(sucesso em 14 dias) por tema com encolhimento beta-binomial, usando **só jogos acompanhados 14 dias completos** (tema com poucos maduros fica perto da média geral). Só entram jogos criados há 3,5+ dias. Cox com confundidores: jogo de grupo, tamanho do grupo, criador com jogo anterior, updates na 1ª semana.
 
 ### 4. Oferta e monetização (seção 4)
 - Lançamentos/dia por tema = contagem na amostra ÷ fração sorteada (100+ lançamentos reais; antes disso, jogos com 1K+ jogadores).
@@ -42,7 +42,7 @@ Dois níveis:
 - No Top Trending: idade do jogo ao entrar (dias desde a criação) e permanência mediana (horas). Ajuda a saber "quão tarde é tarde demais".
 
 ### 7. Índice de oportunidade e backtest (seções 6 e 7)
-- Só temas com 10+ jogos. Índice = 1,5×P(sucesso) + crescimento (só se a persistência do passo 1 passar) + 0,5×sinais externos + demanda por unidade de oferta + 0,5×monetização, em z-scores. Os pesos são **hipótese** até o backtest (Spearman do índice vs. sucesso real dos 14 dias seguintes) ter dados.
+- Só temas com 10+ jogos. Índice = 1,5×P(sucesso) (só se as taxas dos temas diferirem além do ruído) + crescimento (só se a persistência do passo 1 passar) + 0,5×sinais externos + demanda por unidade de oferta + 0,5×monetização, em z-scores. Os pesos são **hipótese** até o backtest (Spearman do índice vs. sucesso real dos 14 dias seguintes) ter dados.
 - Desconfie de líderes com poucos jogos.
 
 ### 8. Quebras estruturais (seção 8)
@@ -75,5 +75,6 @@ Números sem IC ou sem n não entram. Quando um resultado contradiz a análise a
 - **2026-12-04** (4,5 dias): temas kaiju/criaturas monetizavam acima do tamanho (vários no Top Earning); onda throw/+1/grow quente mas com ~4 semanas e muitos clones; TD, RNG e cooking/shop caindo. Dados ainda curtos demais.
 - **2026-12-07** (7 dias, 1.084 jogos): crescimento por tema **não persistente** (ρ entre metades −0,49; ranking acompanhava fim de semana). Roleplay e ragdoll acima do mercado, obby abaixo. Kaiju com a melhor eficiência de monetização (q 0,045). YouTube não antecede o Roblox (p 0,41). Jogos entram no Top Trending com ~31 dias de idade.
 - **2026-12-14** (14 dias, 1.406 jogos): temas ainda não persistentes (ρ 0,04), mas **jogos** sim (ρ 0,22). Monetização estável entre semanas (ρ 0,53): tower defense e RNG à frente; kaiju caiu. Coorte: 279 lançamentos reais, 4,7% de sucesso (IC 2,6–7,6%). YouTube ainda não antecede (p 0,13). Top Trending: permanência mediana 174 h, entrada com 33,5 dias. Cinco bugs do coletor corrigidos depois (janela de IDs da coorte, P14 com dados imaturos, lag-7 do Trends como artefato semanal, janela de 48 h da monetização, mínimo de jogos no índice).
+- **2026-12-22** (21,8 dias, 2.139 jogos): temas ainda não persistentes (ρ entre metades 0,13; entre semanas 0,22, p 0,41), **jogos** sim (ρ 0,50 entre semanas, 301 jogos). Coorte: 7 de 173 maduros com sucesso (4,0%, IC 2,0–8,1%); publicados por grupo 13/132 contra 3/251 por conta pessoal (p 0,0001, associação). Monetização com ordem estável (ρ 0,90 entre as duas últimas semanas), mas tower defense e RNG sem significância em 15 dias; kaiju caindo. Nenhum sinal externo antecede. Cuidado de método: inclinação dentro de janelas de 7 dias cria persistência falsa por tema (fase do fim de semana); compare níveis de semanas inteiras. Quatro erros corrigidos depois: coorte perdendo jogos por falta de tempo, Kaplan-Meier com 2 jogos em observação (P = 1), z-score de taxas idênticas no índice e lançamentos com menos de 3,5 dias.
 
 Os relatórios automáticos de cada semana estão em `analysis/out/`.
