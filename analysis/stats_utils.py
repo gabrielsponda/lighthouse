@@ -49,16 +49,32 @@ def eb_beta(k, n):
     return np.where(ok, (k + a) / (n + a + b), np.nan), a, b
 
 
-def km_truncated(entry, exit_, event, at=(7, 14, 30)):
+def rates_differ(k, n, n_sim=5000, seed=0):
+    """p-value for "all groups share one success rate": Pearson chi-square with a simulated binomial null, because the
+    counts (0-3 successes per theme) are far too small for the asymptotic test. NaN with <3 groups or no successes."""
+    k, n = np.asarray(k, float), np.asarray(n, float)
+    k, n = k[n > 0], n[n > 0]
+    if len(n) < 3 or k.sum() == 0 or k.sum() == n.sum(): return np.nan
+    def chi2(x):
+        p = (x.sum(-1) / n.sum())[..., None]
+        return ((x - n * p) ** 2 / (n * np.maximum(p * (1 - p), 1e-12))).sum(-1)
+    sim = np.random.default_rng(seed).binomial(n.astype(int), k.sum() / n.sum(), size=(n_sim, len(n)))
+    return float((1 + (chi2(sim) >= chi2(k) - 1e-9).sum()) / (n_sim + 1))
+
+
+def km_truncated(entry, exit_, event, at=(7, 14, 30), min_risk=5):
     """Kaplan-Meier with delayed entry (left truncation): a game is at risk at time t only if entry < t <= exit.
-    Returns {x: P(event by x)}."""
+    Returns {x: P(event by x)}, or NaN from the first event that happens with fewer than `min_risk` games at risk:
+    with delayed entry the early risk set can be 1-2 games, and a single success then drives the curve to P = 1
+    for good (party-social, 2026-12-21)."""
     entry, exit_, event = (np.asarray(a, float) for a in (entry, exit_, event))
     times = np.unique(exit_[event > 0])
     s, curve = 1.0, []
     for t in times:
         at_risk = ((entry < t) & (exit_ >= t)).sum()
         d = ((exit_ == t) & (event > 0)).sum()
-        if at_risk > 0: s *= 1 - d / at_risk
+        if at_risk < min_risk: s = np.nan
+        elif at_risk > 0: s *= 1 - d / at_risk
         curve.append((t, s))
     out = {}
     for x in at:
