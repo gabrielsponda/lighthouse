@@ -17,7 +17,25 @@ permissions:
 concurrency:
   group: collect-${{ github.ref }}-${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'hourly') || (github.event_name == 'schedule' && github.event.schedule != '41 6 * * *')) && 'hourly' || 'long' }}
 jobs:
+  # The external cron runs the daily collection at 06:41 UTC, but GitHub's own schedule also fires on most days, hours
+  # later, and ran everything again (paid TikTok actor included). A scheduled daily run is skipped when today's cohort
+  # file is already in the repo. Manual and external runs are never skipped; if the check fails, the collection runs.
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAILY: ${{ github.event_name == 'schedule' && github.event.schedule == '41 6 * * *' }}
+        run: |
+          skip=false
+          if [ "$DAILY" = "true" ] && gh api "repos/$GITHUB_REPOSITORY/contents/data/cohort/$(date -u +%F).json?ref=$GITHUB_REF_NAME" --silent; then skip=true; fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
   run:
+    needs: guard
+    if: needs.guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240  # daily hit 170 on 2026-12-07 (Trends now 1 query per theme); public repo = free minutes
     env:

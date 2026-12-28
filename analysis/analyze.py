@@ -205,7 +205,7 @@ def cohort_games(reg, panel, tmap, success_vpd, min_launch_visits=20):
         desc_ok = len((r.get("desc") or "").strip()) >= 10 or (r.get("genre") or "") not in ("", "All")
         name_ok = not pd.Series([r.get("n") or ""]).str.contains(DEFAULT_NAME, case=False, regex=True).iloc[0]
         real = r.get("src") == "sample" and name_ok and desc_ok and (early or 0) >= min_launch_visits
-        row = {"u": u, "src": r.get("src"), "real_launch": bool(real), "created": created[u], "frac": r.get("frac"),
+        row = {"u": u, "src": r.get("src"), "real_launch": bool(real), "created": created[u], "first": r.get("first"), "frac": r.get("frac"),
                "entry": entry, "group": r.get("ctype") == "Group",
                "group_members": math.log1p(groups.get(r.get("cid"), 0) or 0) if r.get("ctype") == "Group" else 0.0,
                "creator_prior": int(any(c == c and c < created[u] for c in creator_games.get(r.get("cid"), []))),
@@ -299,6 +299,10 @@ def supply_section(s, ccu, tmap, days=14):
     if s is not None and len(s):
         r = s[s.real_launch & (s.created >= NOW - pd.Timedelta(days=days))].explode("themes")
         if len(r):
+            # Two daily runs on the same date (GitHub schedule + external cron) sample the same ~24 h of IDs twice: a game's
+            # chance of being drawn is that of either run, not of its own run alone, or launches/day come out doubled.
+            runs = s[s.src == "sample"].dropna(subset=["frac"]).groupby("first").frac.unique()
+            r["frac"] = r["first"].map(runs.map(lambda f: 1 - np.prod(1 - np.asarray(f, float))))
             r["w"] = 1 / r.frac.fillna(r.frac.median() if r.frac.notna().any() else 0.004)
             n_launch = r.u.nunique() if "u" in r else len(r)
             k = r.groupby("themes").size().reindex(df.index).fillna(0)
@@ -406,6 +410,9 @@ def external_series():
     if last:
         d = jload(last[-1], {})
         for th, v in d.get("series", {}).get("world|today 3-m", {}).items():
+            # A query that is 0 on most days is below Google's reporting threshold: "last 7 days / mean" then jumps to ~8
+            # (90% zeros) against 1-2 for a normal theme, and that alone lifted a theme in the index.
+            if np.mean([(x or 0) > 0 for x in v["rel"]] or [0]) < 0.7: continue
             for t, x in zip(v["t"], v["rel"]):
                 if x is not None: series.setdefault(("trends", th), {})[pd.Timestamp(t).tz_localize(None).floor("D")] = x
     return {k: pd.Series(v).sort_index() for k, v in series.items()}
