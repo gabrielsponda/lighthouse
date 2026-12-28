@@ -121,7 +121,7 @@ curl -i -X POST \
   -d '{"ref":"main","inputs":{"mode":"hourly"}}'
 ```
 
-O `schedule` dos workflows também pode disparar de vez em quando. Execuções duplicadas não quebram nada: o commit faz rebase, e em repo público os minutos são grátis.
+O `schedule` dos workflows também pode disparar de vez em quando. A coleta diária agendada é pulada quando a do dia já foi feita. Outras execuções duplicadas não quebram nada: o commit faz rebase, e em repo público os minutos são grátis.
 
 ## 7. Variáveis opcionais
 
