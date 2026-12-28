@@ -23,6 +23,7 @@ Responda em **português**. Este arquivo serve tanto para o dono do repositório
 | Arquivo | Papel |
 | --- | --- |
 | `collect.py` | Coletor principal. Modos: `hourly`, `daily`, `steam`, `youtube`, `cohort`, `signals`, `extra` (= cohort + signals). Escreve em `data/`. |
+| `market.py` | Jogos de fora do Roblox. Modos: `steam_new` (todo lançamento da Steam, 60 dias), `play` (instalações na Play Store), `clones` (busca no Roblox pelo nome). Só coleta; ainda não entra em `analyze.py`. |
 | `themes.py` | Classificador de temas por palavras-chave com pesos (nome 3, descrição 1, gênero 1, subgênero oficial 1–2), mínimo 2. Também tem as consultas de YouTube/Trends por tema e `TIKTOK_TAGS`. |
 | `trends.py` | Google Trends via `pytrends` (não oficial, pode ser bloqueado). Uma consulta por tema. |
 | `tiktok.py` | TikTok por hashtag via ator pago da Apify (precisa `APIFY_TOKEN`; sem ele, pula). |
@@ -33,16 +34,16 @@ Responda em **português**. Este arquivo serve tanto para o dono do repositório
 | `analysis/misclass.py` | Precisão/sensibilidade do classificador contra a amostra rotulada, com bootstrap, e correção de médias/contagens. |
 | `analysis/label_sample.py` | Sorteia 200 jogos estratificados por tema em `analysis/labels/sample.csv` (rótulo vazio; nunca sobrescreve). |
 
-Pastas de dados (`data/`): `hourly/` (charts + visitas por hora), `daily/` (charts completos, busca, detalhes), `passes/`, `steam/`, `youtube/`, `youtube_themes/`, `trends/`, `tiktok/`, `cohort/` (amostra aleatória de jogos novos acompanhados 45 dias, `registry.json`), `groups/`, `icons/`, `rotrends/`, `games_meta.json`, `manual/` e `legacy/` (coletas antigas). Detalhes de cada uma no `README.md`.
+Pastas de dados (`data/`): `hourly/` (charts + visitas por hora), `daily/` (charts completos, busca, detalhes), `passes/`, `steam/`, `steam_new/`, `play/`, `clones/`, `youtube/`, `youtube_themes/`, `trends/`, `tiktok/`, `cohort/` (amostra aleatória de jogos novos acompanhados 45 dias, `registry.json`), `groups/`, `icons/`, `rotrends/`, `games_meta.json`, `manual/` e `legacy/` (coletas antigas). Detalhes de cada uma no `README.md`.
 
 ## Workflows
 
-- `.github/workflows/collect.yml`: `schedule` de hora em hora (:19) e diário (06:41 UTC), mais `workflow_dispatch` com `mode` (`both`, `hourly`, `daily`, `extra`, `tiktok`). Execuções horárias e longas ficam em grupos de concorrência separados (a diária leva ~3 h). Commit com rebase e 3 tentativas.
+- `.github/workflows/collect.yml`: `schedule` de hora em hora (:19) e diário (06:41 UTC), mais `workflow_dispatch` com `mode` (`both`, `hourly`, `daily`, `extra`, `tiktok`, `market`). Execuções horárias e longas ficam em grupos de concorrência separados (a diária leva ~3 h). Commit com rebase e 3 tentativas.
 - `.github/workflows/analyze.yml`: semanal (segunda 09:00 UTC) + manual. Roda `label_sample.py` e `analyze.py --days 28` e commita o resultado.
 - **Disparo externo:** o `schedule` do GitHub falhou várias vezes neste repo, então no repo original os dois workflows são disparados por um cron externo gratuito (cron-job.org) que chama a API `POST /repos/<dono>/lighthouse/actions/workflows/<arquivo>/dispatches` com um PAT fine-grained (permissão *Actions: read and write* só neste repo). Um fork **não herda** isso: veja `docs/fork.md`.
 - Repo público = minutos de Actions grátis. Num fork privado os minutos contam na cota do usuário.
 
-Variáveis de repositório opcionais: `STATS_EVERY_H` (1), `COHORT_SAMPLE` (4000), `COHORT_TRACK_CAP` (30000), `ROTRENDS_CAP` (60). Secrets opcionais: `YT_API_KEY` (YouTube Data API v3), `APIFY_TOKEN` (TikTok).
+Variáveis de repositório opcionais: `STATS_EVERY_H` (1), `COHORT_SAMPLE` (4000), `COHORT_TRACK_CAP` (30000), `ROTRENDS_CAP` (60), `STEAM_NEW_DAYS` (60), `PLAY_CAP` (2000), `CLONE_CAP` (150). Secrets opcionais: `YT_API_KEY` (YouTube Data API v3), `APIFY_TOKEN` (TikTok).
 
 ## Análise
 
@@ -55,6 +56,7 @@ Variáveis de repositório opcionais: `STATS_EVERY_H` (1), `COHORT_SAMPLE` (4000
 - APIs da Roblox usadas (explore, search, games) não são documentadas; podem mudar sem aviso. IDs de universo pulam milhões às vezes (o coletor acha a fronteira por busca binária).
 - Google Trends (`pytrends`) pode ser bloqueado em IPs do GitHub; séries vão de 0 a 100 relativas ao próprio pico (compare o tema com ele mesmo). Arquivos anteriores a 2026-12-07 tinham âncora errada e são ignorados.
 - TikTok: só hashtags (busca dá 403); algumas hashtags voltam com 0 vídeos.
+- **SteamDB** proíbe coleta automática; `steam_new` usa a loja da Steam. **Play Store:** `/_/` (Top charts) e `/store/search` são bloqueados no robots.txt e não devem ser usados; "crescendo" vem da diferença de instalações entre dias.
 - **Rotrends:** os Termos de Uso do site (seção 3) proíbem coleta automatizada sem API documentada ou consentimento escrito. O passo ainda existe no código; num fork, recomenda-se desligar com a variável `ROTRENDS_CAP=0` ou remover a função.
 - Indisponível por natureza: receita real em Robux, vendas de game pass, retenção D1/D7 de concorrentes, Discord.
 - Classificação de temas por palavra-chave tem erro (~0,73 de precisão/sensibilidade em teste); modelo treinado só compensaria com ~500+ rótulos.
