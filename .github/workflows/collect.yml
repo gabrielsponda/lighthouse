@@ -102,7 +102,7 @@ jobs:
     env:
       STEAM_NEW_DAYS: ${{ vars.STEAM_NEW_DAYS || '60' }}  # repo variable: days each Steam release is tracked
       PLAY_CAP: ${{ vars.PLAY_CAP || '2000' }}            # repo variable: Play Store game pages read per day (0 = off)
-      CLONE_CAP: ${{ vars.CLONE_CAP || '150' }}           # repo variable: Roblox clone searches per day
+      CLONE_CAP: ${{ vars.CLONE_CAP || '75' }}            # repo variable: Roblox clone searches per day
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -135,7 +135,7 @@ Em **Settings → Secrets and variables → Actions → Variables**:
 | `ROTRENDS_CAP` | 60 | use `0` (passo 2) |
 | `STEAM_NEW_DAYS` | 60 | dias de acompanhamento de cada lançamento da Steam |
 | `PLAY_CAP` | 2000 | páginas de jogo lidas na Play Store por dia (`0` desliga) |
-| `CLONE_CAP` | 150 | buscas de clone no Roblox por dia |
+| `CLONE_CAP` | 75 | buscas de clone no Roblox por dia |
 
 ## 8. Manutenção
 

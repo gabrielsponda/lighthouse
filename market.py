@@ -20,7 +20,7 @@ TODAY = C.NOW.date()
 
 STEAM_DAYS = int(os.environ.get("STEAM_NEW_DAYS") or 60)   # acompanha cada lançamento por N dias
 PLAY_CAP = int(os.environ.get("PLAY_CAP") or 2000)         # páginas de jogo lidas por dia na Play Store
-CLONE_CAP = int(os.environ.get("CLONE_CAP") or 150)        # buscas no Roblox por dia
+CLONE_CAP = int(os.environ.get("CLONE_CAP") or 75)        # buscas no Roblox por dia
 CLONE_EVERY = 7                                            # refaz a busca de cada jogo a cada N dias
 
 
@@ -345,7 +345,7 @@ def clones():
         if res:
             top = [[g["u"], g["n"], g["p"], g["up"], round(len(words(q) & words(g["n"])) / len(words(q)), 2)] for g in res[:10]]
             out["games"][k] = {"n": name, "q": q, "force": round(force), "top": top}
-        time.sleep(25)  # a busca do Roblox aceita ~2 chamadas por minuto (medido em 2026-12-28); acima disso, 429
+        time.sleep(55)  # a busca do Roblox aceita ~1 chamada por minuto (medido em 2026-12-28); acima disso, 429
     C.save(f"clones/{DAY}.json", out)
     print(f"clones: {len(out['games'])}/{n} buscas com resultado, "
           f"{sum(1 for g in out['games'].values() if not any(t[4] >= 1 for t in g['top']))} sem jogo com o mesmo nome", flush=True)

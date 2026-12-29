@@ -43,7 +43,7 @@ Pastas de dados (`data/`): `hourly/` (charts + visitas por hora), `daily/` (char
 - **Disparo externo:** o `schedule` do GitHub falhou várias vezes neste repo, então no repo original os dois workflows são disparados por um cron externo gratuito (cron-job.org) que chama a API `POST /repos/<dono>/lighthouse/actions/workflows/<arquivo>/dispatches` com um PAT fine-grained (permissão *Actions: read and write* só neste repo). Um fork **não herda** isso: veja `docs/fork.md`.
 - Repo público = minutos de Actions grátis. Num fork privado os minutos contam na cota do usuário.
 
-Variáveis de repositório opcionais: `STATS_EVERY_H` (1), `COHORT_SAMPLE` (4000), `COHORT_TRACK_CAP` (30000), `ROTRENDS_CAP` (60), `STEAM_NEW_DAYS` (60), `PLAY_CAP` (2000), `CLONE_CAP` (150). Secrets opcionais: `YT_API_KEY` (YouTube Data API v3), `APIFY_TOKEN` (TikTok).
+Variáveis de repositório opcionais: `STATS_EVERY_H` (1), `COHORT_SAMPLE` (4000), `COHORT_TRACK_CAP` (30000), `ROTRENDS_CAP` (60), `STEAM_NEW_DAYS` (60), `PLAY_CAP` (2000), `CLONE_CAP` (75). Secrets opcionais: `YT_API_KEY` (YouTube Data API v3), `APIFY_TOKEN` (TikTok).
 
 ## Análise
 
