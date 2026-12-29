@@ -6,10 +6,10 @@ on:
   workflow_dispatch:   # also called hourly/daily by an external cron (cron-job.org) as a fallback
     inputs:
       mode:
-        description: "hourly, daily, both, or extra (cohort/groups/YouTube themes/trends only)"
+        description: "hourly, daily, both, extra (cohort/groups/YouTube themes/trends only), tiktok, or market (Steam releases, Play Store, Roblox clones only)"
         default: both
         type: choice
-        options: [both, hourly, daily, extra, tiktok]
+        options: [both, hourly, daily, extra, tiktok, market]
 permissions:
   contents: write
 # Hourly and long (daily/extra) runs in separate groups: the daily run takes ~3 h and used to cancel the hourly runs
@@ -35,7 +35,7 @@ jobs:
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
   run:
     needs: guard
-    if: needs.guard.outputs.skip != 'true'
+    if: needs.guard.outputs.skip != 'true' && inputs.mode != 'market'
     runs-on: ubuntu-latest
     timeout-minutes: 240  # daily hit 170 on 2026-12-07 (Trends now 1 query per theme); public repo = free minutes
     env:
@@ -85,6 +85,38 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: python -u tiktok.py
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "data: $(date -u +%FT%H%MZ)"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
+  # Games outside Roblox. Separate job: runs in parallel with the daily one (own time budget and own IP for rate limits).
+  market:
+    needs: guard
+    if: needs.guard.outputs.skip != 'true' && ((github.event_name == 'schedule' && github.event.schedule == '41 6 * * *') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["daily", "both", "market"]'), inputs.mode)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 220
+    env:
+      STEAM_NEW_DAYS: ${{ vars.STEAM_NEW_DAYS || '60' }}  # repo variable: days each Steam release is tracked
+      PLAY_CAP: ${{ vars.PLAY_CAP || '2000' }}            # repo variable: Play Store game pages read per day (0 = off)
+      CLONE_CAP: ${{ vars.CLONE_CAP || '75' }}            # repo variable: Roblox clone searches per day
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: steam_new (every recent Steam release)
+        continue-on-error: true
+        run: python -u market.py steam_new
+      - name: play (Play Store installs)
+        if: env.PLAY_CAP != '0'
+        continue-on-error: true
+        run: python -u market.py play
+      - name: clones (Roblox search by name)
+        continue-on-error: true
+        run: python -u market.py clones
       - name: commit
         if: always()
         run: |

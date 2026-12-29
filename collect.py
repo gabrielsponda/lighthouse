@@ -94,9 +94,9 @@ def game_passes(ids, cap=150):
     print(f"game passes: {len(out)} games, {sum(len(v) for v in out.values())} passes", flush=True)
     return out
 
-def search(term):
+def search(term, pages=2):
     sid = str(uuid.uuid4()); out, token = [], ""
-    for _ in range(2):  # up to ~80 results
+    for _ in range(pages):  # 2 pages = up to ~80 results
         q = {"searchQuery": term, "sessionId": sid, "pageType": "all"}
         if token: q["pageToken"] = token
         j = get("https://apis.roblox.com/search-api/omni-search?" + urllib.parse.urlencode(q), tries=2)

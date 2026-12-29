@@ -133,6 +133,9 @@ Em **Settings → Secrets and variables → Actions → Variables**:
 | `COHORT_SAMPLE` | 4000 | IDs de jogos novos sorteados por dia (acima disso a Roblox responde 429) |
 | `COHORT_TRACK_CAP` | 30000 | máximo de jogos da coorte acompanhados por dia |
 | `ROTRENDS_CAP` | 60 | use `0` (passo 2) |
+| `STEAM_NEW_DAYS` | 60 | dias de acompanhamento de cada lançamento da Steam |
+| `PLAY_CAP` | 2000 | páginas de jogo lidas na Play Store por dia (`0` desliga) |
+| `CLONE_CAP` | 75 | buscas de clone no Roblox por dia |
 
 ## 8. Manutenção
 
